@@ -15,7 +15,6 @@ const COR = {
   vinho: [122, 22, 40],
   vermelho: [236, 58, 82],
   amarelo: [255, 194, 71],
-  verde: [63, 208, 122],
   branco: [245, 245, 247],
   suave: [146, 146, 156],
   apagado: [92, 92, 100],
@@ -147,7 +146,7 @@ export async function gerarPdfExtrato(
   if (!e.linhas.length) texto('Nenhum gasto neste mês.', M, y + 4, { tam: 10, c: COR.suave })
 
   // Lista igual à do Extrato do app: o dia em cinza e, em cada gasto, o ícone redondo, o nome, a linha
-  // de detalhe e o valor (no Nubank, com "Pago" ou "Não pago" embaixo).
+  // de detalhe e o valor.
   const ICONE = 9.5
   const xTexto = M + ICONE + 4
   let dia = ''
@@ -175,7 +174,6 @@ export async function gerarPdfExtrato(
     texto(cortar(l.descricao, L - M - 42 - xTexto, 10, true), xTexto, y + 5.6, { tam: 10, negrito: true, c: cor })
     texto(cortar(sub, L - M - 42 - xTexto, 8), xTexto, y + 10, { tam: 8, c: l.dinheiroAParte ? COR.amarelo : COR.suave })
     texto(`-${reais(l.valor)}`, L - M, y + 5.6, { tam: 10, negrito: true, c: cor, alinhar: 'right' })
-    if (e.aba === 'nubank') texto(l.pago ? 'Pago' : 'Não pago', L - M, y + 10, { tam: 7.5, c: l.pago ? COR.verde : COR.suave, alinhar: 'right' })
     y += 13.5
     doc.setDrawColor(COR.borda[0], COR.borda[1], COR.borda[2])
     doc.setLineWidth(0.15)
