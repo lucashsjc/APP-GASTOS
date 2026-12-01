@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { etiquetaCerto, useAcoesCerto } from '../componentes/acoesCerto'
 import { GraficoMeses } from '../componentes/GraficoMeses'
+import { BotaoBaixarExtrato } from '../componentes/BaixarExtrato'
 import { FolhaGasto, type ModoGasto } from '../componentes/FolhaGasto'
 import { FolhaDeposito } from '../componentes/FolhaDeposito'
 import { FolhaValor } from '../componentes/FolhaValor'
@@ -320,9 +321,12 @@ export default function PaginaAba({ aba, detalhado = false, extrato = false }: {
           <h1>Extrato</h1>
           <div className="topo-linha">
             <SeletorMes />
-            <button type="button" className={`botao-mais botao-${aba}`} onClick={() => setFolha({ aba, origem: 'topo' })} aria-label="Novo gasto">
-              <IconeMais tamanho={20} />
-            </button>
+            <span className="extrato-botoes">
+              <BotaoBaixarExtrato aba={aba} />
+              <button type="button" className={`botao-mais botao-${aba}`} onClick={() => setFolha({ aba, origem: 'topo' })} aria-label="Novo gasto">
+                <IconeMais tamanho={20} />
+              </button>
+            </span>
           </div>
           <label className="busca-extrato">
             <IconeBusca tamanho={16} />
