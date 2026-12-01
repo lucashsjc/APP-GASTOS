@@ -15,6 +15,7 @@ const COR = {
   vinho: [122, 22, 40],
   vermelho: [236, 58, 82],
   amarelo: [255, 194, 71],
+  verde: [63, 208, 122],
   branco: [245, 245, 247],
   suave: [146, 146, 156],
   apagado: [92, 92, 100],
@@ -27,12 +28,21 @@ const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 's�
 const limpar = (t: string) => t.replace(/\u2212/g, '-').replace(/[\u00a0\u202f]/g, ' ')
 const reais = (c: number) => limpar(formatarReais(c))
 
+/** Como no Extrato do app: "3 de novembro de 2026 · terça". */
 function tituloDoDia(data: string): string {
   const [a, m, d] = data.split('-').map(Number)
-  return `${d} de ${MESES[m - 1]} · ${SEMANA[new Date(a, m - 1, d).getDay()]}`.toUpperCase()
+  return `${d} de ${MESES[m - 1]} de ${a} · ${SEMANA[new Date(a, m - 1, d).getDay()]}`
 }
 
-export async function gerarPdfExtrato(e: ExtratoMes, opcoes: { usuario: string; geradoEm: string }): Promise<Blob> {
+export async function gerarPdfExtrato(
+  e: ExtratoMes,
+  opcoes: {
+    usuario: string
+    geradoEm: string
+    /** Ícone de cada gasto (PNG em data URL), pela chave "descrição|categoria". */
+    icones?: Map<string, string>
+  },
+): Promise<Blob> {
   const { jsPDF, GState } = await import('jspdf')
   const doc: JsPDF = new jsPDF({ unit: 'mm', format: 'a4' })
   const L = 210
@@ -136,29 +146,40 @@ export async function gerarPdfExtrato(e: ExtratoMes, opcoes: { usuario: string; 
   y += 8
   if (!e.linhas.length) texto('Nenhum gasto neste mês.', M, y + 4, { tam: 10, c: COR.suave })
 
+  // Lista igual à do Extrato do app: o dia em cinza e, em cada gasto, o ícone redondo, o nome, a linha
+  // de detalhe e o valor (no Nubank, com "Pago" ou "Não pago" embaixo).
+  const ICONE = 9.5
+  const xTexto = M + ICONE + 4
   let dia = ''
   for (const l of e.linhas) {
     if (l.data !== dia) {
       // O título do dia não fica sozinho no fim da página: precisa caber com pelo menos um gasto.
-      if (y > A - 42) novaPagina()
+      if (y > A - 44) novaPagina()
       dia = l.data
       y += 5
-      texto(tituloDoDia(l.data), M, y, { tam: 7.5, negrito: true, c: COR.vermelho })
+      texto(tituloDoDia(l.data), M, y, { tam: 9, negrito: true, c: COR.suave })
       y += 3
     }
-    if (y > A - 30) novaPagina()
+    if (y > A - 32) novaPagina()
     // Pago com dinheiro à parte: em amarelo. Outros gastos à parte: em cinza.
     const cor = l.dinheiroAParte ? COR.amarelo : l.foraDoTotal ? COR.suave : COR.branco
-    const sub = [l.hora, l.categoria, l.detalhe, l.dinheiroAParte ? 'dinheiro à parte' : l.foraDoTotal ? 'à parte' : '']
+    const sub = [l.categoria, l.detalhe, l.hora, l.dinheiroAParte ? 'dinheiro à parte' : l.foraDoTotal ? 'à parte' : '']
       .filter(Boolean)
       .join(' · ')
-    texto(cortar(l.descricao, L - 2 * M - 40, 10, true), M, y + 5, { tam: 10, negrito: true, c: cor })
-    texto(cortar(sub, L - 2 * M - 40, 8), M, y + 9.5, { tam: 8, c: l.dinheiroAParte ? COR.amarelo : COR.suave })
-    texto(`-${reais(l.valor)}`, L - M, y + 5, { tam: 10, negrito: true, c: cor, alinhar: 'right' })
-    y += 12.5
+    const icone = opcoes.icones?.get(`${l.descricao}|${l.categoria}`)
+    if (icone) doc.addImage(icone, 'PNG', M, y + 1.5, ICONE, ICONE, `icone-${l.descricao}|${l.categoria}`, 'FAST')
+    else {
+      preencher(COR.card)
+      doc.circle(M + ICONE / 2, y + 1.5 + ICONE / 2, ICONE / 2, 'F')
+    }
+    texto(cortar(l.descricao, L - M - 42 - xTexto, 10, true), xTexto, y + 5.6, { tam: 10, negrito: true, c: cor })
+    texto(cortar(sub, L - M - 42 - xTexto, 8), xTexto, y + 10, { tam: 8, c: l.dinheiroAParte ? COR.amarelo : COR.suave })
+    texto(`-${reais(l.valor)}`, L - M, y + 5.6, { tam: 10, negrito: true, c: cor, alinhar: 'right' })
+    if (e.aba === 'nubank') texto(l.pago ? 'Pago' : 'Não pago', L - M, y + 10, { tam: 7.5, c: l.pago ? COR.verde : COR.suave, alinhar: 'right' })
+    y += 13.5
     doc.setDrawColor(COR.borda[0], COR.borda[1], COR.borda[2])
     doc.setLineWidth(0.15)
-    doc.line(M, y - 1.5, L - M, y - 1.5)
+    doc.line(xTexto, y - 1, L - M, y - 1)
   }
 
   // Total no fim da lista.

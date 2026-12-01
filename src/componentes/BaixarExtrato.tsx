@@ -25,9 +25,11 @@ export function BotaoBaixarExtrato({ aba }: { aba: Aba }) {
   const pdf = async () => {
     setGerando('pdf')
     try {
-      const { gerarPdfExtrato } = await import('../lib/extratoPdf')
+      const [{ gerarPdfExtrato }, { iconesDosGastos }] = await Promise.all([import('../lib/extratoPdf'), import('./iconesPdf')])
+      const e = extrato()
       const [a, m, d] = hoje.split('-')
-      baixarArquivo(await gerarPdfExtrato(extrato(), { usuario: 'Lucas', geradoEm: `${d}/${m}/${a}` }), `${nomeArquivo}.pdf`)
+      const icones = await iconesDosGastos(e.linhas)
+      baixarArquivo(await gerarPdfExtrato(e, { usuario: 'Lucas', geradoEm: `${d}/${m}/${a}`, icones }), `${nomeArquivo}.pdf`)
       avisar('PDF do extrato baixado.')
       setAberto(false)
     } catch {
