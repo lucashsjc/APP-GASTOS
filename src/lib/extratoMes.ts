@@ -17,6 +17,8 @@ export interface LinhaExtrato {
   pago: boolean
   /** Fica fora do total do mês (gasto "à parte" ou pago com dinheiro à parte). */
   foraDoTotal: boolean
+  /** Nubank: pago com dinheiro à parte (no PDF, em amarelo). */
+  dinheiroAParte: boolean
   observacao: string
 }
 
@@ -51,6 +53,7 @@ export function extratoDoMes(dados: Dados, aba: Aba, mes: string, hoje: string):
       valor: i.valor_centavos,
       pago: aba === 'caju' ? true : i.pago,
       foraDoTotal: i.separado || (aba === 'nubank' && i.dinheiro_a_parte),
+      dinheiroAParte: aba === 'nubank' && i.dinheiro_a_parte,
       observacao: i.observacao ?? '',
     }))
     .sort((a, b) => a.data.localeCompare(b.data) || a.hora.localeCompare(b.hora))

@@ -14,6 +14,7 @@ const COR = {
   borda: [38, 38, 42],
   vinho: [122, 22, 40],
   vermelho: [236, 58, 82],
+  amarelo: [255, 194, 71],
   branco: [245, 245, 247],
   suave: [146, 146, 156],
   apagado: [92, 92, 100],
@@ -146,10 +147,13 @@ export async function gerarPdfExtrato(e: ExtratoMes, opcoes: { usuario: string; 
       y += 3
     }
     if (y > A - 30) novaPagina()
-    const cor = l.foraDoTotal ? COR.suave : COR.branco
-    const sub = [l.hora, l.categoria, l.detalhe, l.foraDoTotal ? 'à parte' : ''].filter(Boolean).join(' · ')
+    // Pago com dinheiro à parte: em amarelo. Outros gastos à parte: em cinza.
+    const cor = l.dinheiroAParte ? COR.amarelo : l.foraDoTotal ? COR.suave : COR.branco
+    const sub = [l.hora, l.categoria, l.detalhe, l.dinheiroAParte ? 'dinheiro à parte' : l.foraDoTotal ? 'à parte' : '']
+      .filter(Boolean)
+      .join(' · ')
     texto(cortar(l.descricao, L - 2 * M - 40, 10, true), M, y + 5, { tam: 10, negrito: true, c: cor })
-    texto(cortar(sub, L - 2 * M - 40, 8), M, y + 9.5, { tam: 8, c: COR.suave })
+    texto(cortar(sub, L - 2 * M - 40, 8), M, y + 9.5, { tam: 8, c: l.dinheiroAParte ? COR.amarelo : COR.suave })
     texto(`-${reais(l.valor)}`, L - M, y + 5, { tam: 10, negrito: true, c: cor, alinhar: 'right' })
     y += 12.5
     doc.setDrawColor(COR.borda[0], COR.borda[1], COR.borda[2])
