@@ -543,7 +543,7 @@ export function FolhaPontoExtra({ extra, aoFechar }: { extra?: PontoExtra; aoFec
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault()
     const p = lerNota(pontos)
-    if (!nome.trim()) return setErro('Escreva de onde vêm os pontos (ex.: SEAU e ACI).')
+    if (!nome.trim()) return setErro('Escreva de onde vêm os pontos (ex.: SEAU).')
     if (p === null || p <= 0) return setErro('Pontos inválidos (ex.: 3 ou 1,5).')
     setSalvando(true)
     const campos = { nome: nome.trim(), pontos: p, bimestre }
@@ -559,7 +559,7 @@ export function FolhaPontoExtra({ extra, aoFechar }: { extra?: PontoExtra; aoFec
       <form className="form-gasto" onSubmit={salvar} noValidate>
         <label className="campo">
           <span>De onde vêm</span>
-          <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: SEAU e ACI" autoFocus={!extra} />
+          <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: SEAU" autoFocus={!extra} />
         </label>
         <div className="campos-lado">
           <label className="campo">

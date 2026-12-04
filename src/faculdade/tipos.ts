@@ -55,7 +55,7 @@ export interface Atividade {
   observacao: string
 }
 
-/** Pontos que somam na média do bimestre em todas as matérias (ex.: SEAU e ACI). */
+/** Pontos que somam na média do bimestre em todas as matérias (ex.: SEAU). */
 export interface PontoExtra {
   id: string
   nome: string

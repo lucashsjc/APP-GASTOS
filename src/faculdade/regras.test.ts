@@ -238,7 +238,7 @@ describe('P1 e P2 do semestre (média 5)', () => {
   })
 })
 
-describe('pontos extras (SEAU e ACI no 2º bimestre)', () => {
+describe('pontos extras (ex.: SEAU no 2º bimestre)', () => {
   it('somam na nota da P2 e baixam o que precisa tirar', () => {
     // Média 5: com 4 na P1, a P2 precisa valer 6; com +3, basta tirar 3.
     expect(resumoSemestre(4, null, 5, 0, 3)).toEqual({ tipo: 'precisa', valor: 3, naProva: 2 })

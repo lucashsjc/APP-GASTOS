@@ -515,13 +515,13 @@ function CampoProva({ d, numero, nota, extras }: { d: Disciplina; numero: Numero
   )
 }
 
-/** Pontos que valem em todas as matérias (SEAU, ACI...), em destaque no topo das notas. */
+/** Pontos que valem em todas as matérias (ex.: SEAU), em destaque no topo das notas. */
 function PontosExtras({ abrir }: { abrir: (f: FolhaAberta) => void }) {
   const { dados } = useFaculdade()
   if (!dados.pontos_extras.length) {
     return (
       <button type="button" className="card link-extra" onClick={() => abrir({ tipo: 'extra' })}>
-        + Pontos extras (SEAU, ACI…) que valem em todas as matérias
+        + Pontos extras (como a SEAU) que valem em todas as matérias
       </button>
     )
   }

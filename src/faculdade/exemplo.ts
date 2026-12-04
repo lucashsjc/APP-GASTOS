@@ -50,7 +50,7 @@ export function exemploFaculdade(hoje: string): DadosFaculdade {
       { id: 'a3', disciplina_id: 'd-prog', titulo: 'Entrega do projeto (parte 2)', entrega: somarDias(hoje, 5), feita: false, observacao: '' },
       { id: 'a5', disciplina_id: 'd-prog', titulo: 'Exercício de formulários', entrega: somarDias(hoje, -6), feita: true, observacao: '' },
     ],
-    pontos_extras: [{ id: 'x1', nome: 'SEAU e ACI', pontos: 3, bimestre: 2 }],
+    pontos_extras: [{ id: 'x1', nome: 'SEAU', pontos: 3, bimestre: 2 }],
     aulas: [
       { id: 'au1', disciplina_id: 'd-calc', dia_semana: semana, quantidade: 2, inicio: '19:00' },
       { id: 'au2', disciplina_id: 'd-fis', dia_semana: semana, quantidade: 2, inicio: '20:40' },
