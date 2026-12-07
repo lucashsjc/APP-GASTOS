@@ -6675,3 +6675,26 @@ html[data-tela='pc'] .pagina-fechamento > .link-fixos {
 .baixar-selo.excel {
   background: #1d7a46;
 }
+
+/* Novo gasto: escolher qualquer mês para descontar. */
+.outro-mes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--texto-2);
+}
+
+.outro-mes select {
+  flex: 1;
+  max-width: 220px;
+  padding: 9px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: #141416;
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+}

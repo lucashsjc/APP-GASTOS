@@ -190,6 +190,8 @@ export function FolhaGasto({ modo, aoFechar, aoSalvar }: { modo: ModoGasto; aoFe
   const podeMudarMes = tipo === 'uma' && !recEditada && gastoEditado?.tipo !== 'parcela'
   const mesDaData = /^\d{4}-\d{2}-\d{2}$/.test(data) ? mesDe(data) : null
   const mesesConta = mesDaData ? [-1, 0, 1].map((n) => somarMeses(mesDaData, n)) : []
+  // "Outro mês": qualquer mês de um ano antes até um ano depois da data da compra.
+  const todosOsMeses = mesDaData ? Array.from({ length: 25 }, (_, i) => somarMeses(mesDaData, i - 12)) : []
   const mesFinal = podeMudarMes && mesConta && mesConta !== mesDaData ? mesConta : null
   // No registro rápido, o "Descontar no mês" aparece sozinho nos últimos 7 dias do mês (quando a compra
   // costuma já entrar na fatura ou no Caju do mês seguinte).
@@ -334,6 +336,20 @@ export function FolhaGasto({ modo, aoFechar, aoSalvar }: { modo: ModoGasto; aoFe
                 )
               })}
             </div>
+            <label className="outro-mes">
+              <span>Outro mês</span>
+              <select
+                value={mesConta || mesDaData}
+                onChange={(e) => setMesConta(e.target.value === mesDaData ? '' : e.target.value)}
+                aria-label="Escolher qualquer mês"
+              >
+                {todosOsMeses.map((m) => (
+                  <option key={m} value={m}>
+                    {tituloDoMes(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
             {mesFinal && (
               <small className="nota">
                 Comprado em {nomeDoMes(mesDaData)}, mas entra nos gastos de {nomeDoMes(mesFinal)}.
@@ -431,7 +447,7 @@ export function FolhaGasto({ modo, aoFechar, aoSalvar }: { modo: ModoGasto; aoFe
           </div>
         )}
 
-        {!completo && fimDoMes && seletorDoMes}
+        {!completo && (fimDoMes || aba === 'caju') && seletorDoMes}
 
         {!completo && (
           <button type="button" className="mais-opcoes" onClick={() => setCompleto(true)}>
