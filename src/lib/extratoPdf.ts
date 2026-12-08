@@ -1,6 +1,6 @@
-// PDF do extrato do mês, nas cores do app: fundo preto com o brilho roxo no topo, cards grafite e o
-// roxo de destaque. Feito no próprio navegador com a biblioteca jsPDF, carregada só quando o
-// botão é tocado.
+// PDF do extrato do mês, no formato de extrato de banco: fundo branco, faixa roxa fina no topo, quadro
+// de resumo, resumo por categoria e a tabela de lançamentos. Feito no próprio navegador com a
+// biblioteca jsPDF, carregada só quando o botão é tocado.
 
 import type { jsPDF as JsPDF } from 'jspdf'
 import type { ExtratoMes } from './extratoMes'
@@ -9,194 +9,205 @@ import { formatarReais } from './dinheiro'
 type Cor = readonly [number, number, number]
 
 const COR = {
-  fundo: [10, 10, 11],
-  card: [20, 20, 22],
-  borda: [38, 38, 42],
-  brilho: [90, 30, 150],
-  roxo: [148, 64, 230],
-  amarelo: [255, 194, 71],
-  branco: [245, 245, 247],
-  suave: [146, 146, 156],
-  apagado: [92, 92, 100],
+  roxo: [110, 35, 190],
+  roxoClaro: [243, 236, 253],
+  texto: [24, 24, 27],
+  suave: [107, 107, 118],
+  linha: [226, 226, 232],
+  zebra: [249, 249, 251],
+  caixa: [246, 246, 249],
+  ambar: [176, 112, 8],
 } satisfies Record<string, Cor>
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 
 /** A fonte padrão do PDF não tem o sinal de menos tipográfico nem alguns espaços: troca por equivalentes. */
 const limpar = (t: string) => t.replace(/\u2212/g, '-').replace(/[\u00a0\u202f]/g, ' ')
 const reais = (c: number) => limpar(formatarReais(c))
+const dataBr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
 
-/** Como no Extrato do app: "3 de novembro de 2026 · terça". */
-function tituloDoDia(data: string): string {
-  const [a, m, d] = data.split('-').map(Number)
-  return `${d} de ${MESES[m - 1]} de ${a} · ${SEMANA[new Date(a, m - 1, d).getDay()]}`
-}
-
-export async function gerarPdfExtrato(
-  e: ExtratoMes,
-  opcoes: {
-    usuario: string
-    geradoEm: string
-    /** Ícone de cada gasto (PNG em data URL), pela chave "descrição|categoria". */
-    icones?: Map<string, string>
-  },
-): Promise<Blob> {
-  const { jsPDF, GState } = await import('jspdf')
+export async function gerarPdfExtrato(e: ExtratoMes, opcoes: { usuario: string; geradoEm: string }): Promise<Blob> {
+  const { jsPDF } = await import('jspdf')
   const doc: JsPDF = new jsPDF({ unit: 'mm', format: 'a4' })
   const L = 210
   const A = 297
-  const M = 18
+  const M = 16
+  const W = L - 2 * M
   const cartao = e.aba === 'nubank' ? 'Nubank' : 'Caju'
   const [ano, mesNum] = e.mes.split('-').map(Number)
-  const nomeMes = MESES[mesNum - 1]
+  const periodo = `${MESES[mesNum - 1].charAt(0).toUpperCase()}${MESES[mesNum - 1].slice(1)} de ${ano}`
+  const ultimoDia = new Date(ano, mesNum, 0).getDate()
+  const mm = String(mesNum).padStart(2, '0')
 
   const preencher = (c: Cor) => doc.setFillColor(c[0], c[1], c[2])
+  const traco = (c: Cor, largura = 0.2) => {
+    doc.setDrawColor(c[0], c[1], c[2])
+    doc.setLineWidth(largura)
+  }
   const texto = (t: string, x: number, y: number, o?: { tam?: number; negrito?: boolean; c?: Cor; alinhar?: 'right' | 'center' }) => {
     doc.setFont('helvetica', o?.negrito ? 'bold' : 'normal')
-    doc.setFontSize(o?.tam ?? 10)
-    const c = o?.c ?? COR.branco
+    doc.setFontSize(o?.tam ?? 9)
+    const c = o?.c ?? COR.texto
     doc.setTextColor(c[0], c[1], c[2])
     doc.text(limpar(t), x, y, o?.alinhar ? { align: o.alinhar } : undefined)
   }
-  const largura = (t: string, tam: number, negrito = false) => {
+  const cortar = (t: string, max: number, tam: number, negrito = false) => {
     doc.setFont('helvetica', negrito ? 'bold' : 'normal')
     doc.setFontSize(tam)
-    return doc.getTextWidth(limpar(t))
-  }
-  const cortar = (t: string, max: number, tam: number, negrito = false) => {
     let s = limpar(t)
-    if (largura(s, tam, negrito) <= max) return s
-    while (s.length > 1 && largura(s + '…', tam, negrito) > max) s = s.slice(0, -1)
+    if (doc.getTextWidth(s) <= max) return s
+    while (s.length > 1 && doc.getTextWidth(s + '…') > max) s = s.slice(0, -1)
     return s + '…'
   }
 
-  /** Fundo preto da página; na primeira, o brilho roxo do app (círculos sobrepostos e transparentes). */
-  const fundo = (comBrilho: boolean) => {
-    preencher(COR.fundo)
-    doc.rect(0, 0, L, A, 'F')
-    if (!comBrilho) return
-    preencher(COR.brilho)
-    for (let i = 0; i < 28; i++) {
-      doc.setGState(new GState({ opacity: 0.04 }))
-      doc.ellipse(L / 2, -10, 150 - i * 4.6, 95 - i * 3.2, 'F')
-    }
-    doc.setGState(new GState({ opacity: 1 }))
-  }
-
-  // ---------- Topo ----------
-  fundo(true)
+  // ---------- Cabeçalho ----------
   preencher(COR.roxo)
-  doc.roundedRect(M, 16, 5.5, 5.5, 1.5, 1.5, 'F')
-  preencher(COR.branco)
-  doc.roundedRect(M + 2.5, 18.5, 5.5, 5.5, 1.5, 1.5, 'F')
-  texto('MINHA ROTINA', M + 11, 19.6, { tam: 7.5, negrito: true, c: COR.roxo })
-  texto(opcoes.usuario.toUpperCase(), M + 11, 23.6, { tam: 7, c: COR.suave })
-  texto(`${nomeMes.charAt(0).toUpperCase()}${nomeMes.slice(1)} ${ano}`, L - M, 22, { tam: 9, negrito: true, c: COR.suave, alinhar: 'right' })
+  doc.rect(0, 0, L, 4, 'F')
+  doc.roundedRect(M, 13, 6, 6, 1.6, 1.6, 'F')
+  texto('Minha rotina', M + 9, 17.6, { tam: 11, negrito: true, c: COR.roxo })
+  texto('Extrato mensal', M, 30, { tam: 18, negrito: true })
+  texto(`Cartão ${cartao}`, M, 36.5, { tam: 10, c: COR.suave })
 
-  // Total no centro, com os centavos apagados, como o "livre para gastar" do app.
-  texto(`Extrato · ${cartao}`, L / 2, 46, { tam: 10, c: COR.suave, alinhar: 'center' })
-  const [inteiro, centavos] = reais(e.total).replace('R$', '').trim().split(',')
-  const wRs = largura('R$', 13, true)
-  const wInt = largura(inteiro, 34, true)
-  const wCent = largura(`,${centavos}`, 34, true)
-  let x = L / 2 - (wRs + 1.5 + wInt + wCent) / 2
-  texto('R$', x, 62, { tam: 13, negrito: true, c: COR.apagado })
-  x += wRs + 1.5
-  texto(inteiro, x, 62, { tam: 34, negrito: true })
-  texto(`,${centavos}`, x + wInt, 62, { tam: 34, negrito: true })
-  const dias = new Set(e.linhas.filter((l) => !l.foraDoTotal).map((l) => l.data)).size
-  texto(`${e.quantidade} ${e.quantidade === 1 ? 'gasto' : 'gastos'} em ${dias} ${dias === 1 ? 'dia' : 'dias'}`, L / 2, 70, {
-    tam: 9,
-    c: COR.suave,
-    alinhar: 'center',
+  const xd = L - M
+  texto('Período', xd, 16, { tam: 7.5, c: COR.suave, alinhar: 'right' })
+  texto(`01/${mm}/${ano} a ${ultimoDia}/${mm}/${ano}`, xd, 20.5, { tam: 9.5, negrito: true, alinhar: 'right' })
+  texto('Titular', xd, 27, { tam: 7.5, c: COR.suave, alinhar: 'right' })
+  texto(opcoes.usuario, xd, 31.5, { tam: 9.5, negrito: true, alinhar: 'right' })
+  texto(`Emitido em ${opcoes.geradoEm}`, xd, 36.5, { tam: 7.5, c: COR.suave, alinhar: 'right' })
+
+  traco(COR.linha, 0.3)
+  doc.line(M, 42, L - M, 42)
+
+  // ---------- Quadro de resumo ----------
+  let y = 48
+  const maior = e.porCategoria[0]
+  const quadros: [string, string, string][] = [
+    ['Total gasto no mês', reais(e.total), periodo],
+    ['Lançamentos', String(e.quantidade), e.quantidade === 1 ? 'gasto' : 'gastos'],
+    ['Maior categoria', maior?.categoria ?? '-', maior ? `${reais(maior.total)} (${maior.percentual}%)` : ''],
+    e.foraDoTotal > 0
+      ? ['Fora do total', reais(e.foraDoTotal), 'gastos à parte']
+      : ['Média por lançamento', e.quantidade ? reais(Math.round(e.total / e.quantidade)) : '-', 'no mês'],
+  ]
+  const lq = (W - 3 * 4) / 4
+  quadros.forEach(([rotulo, valor, sub], i) => {
+    const x = M + i * (lq + 4)
+    preencher(i === 0 ? COR.roxoClaro : COR.caixa)
+    doc.roundedRect(x, y, lq, 22, 2, 2, 'F')
+    texto(rotulo, x + 4, y + 6, { tam: 7.5, c: i === 0 ? COR.roxo : COR.suave })
+    texto(cortar(valor, lq - 8, 12.5, true), x + 4, y + 13.5, { tam: 12.5, negrito: true, c: i === 0 ? COR.roxo : COR.texto })
+    texto(cortar(sub, lq - 8, 7.5), x + 4, y + 18.5, { tam: 7.5, c: COR.suave })
   })
+  y += 32
 
-  // ---------- Por categoria: card grafite com barras finas ----------
-  let y = 84
-  const cats = e.porCategoria.slice(0, 5)
-  if (cats.length) {
-    const alturaCard = 14 + cats.length * 9
-    preencher(COR.card)
-    doc.roundedRect(M, y, L - 2 * M, alturaCard, 4, 4, 'F')
-    texto('Por categoria', M + 7, y + 9, { tam: 10, negrito: true })
-    let yc = y + 17
-    const xBarra = M + 50
-    const lBarra = L - 2 * M - 50 - 42
-    for (const c of cats) {
-      texto(cortar(c.categoria, 40, 9), M + 7, yc + 1.2, { tam: 9, c: COR.suave })
-      preencher(COR.borda)
-      doc.roundedRect(xBarra, yc - 0.8, lBarra, 1.6, 0.8, 0.8, 'F')
-      preencher(COR.roxo)
-      doc.roundedRect(xBarra, yc - 0.8, Math.max(1.6, (c.total / cats[0].total) * lBarra), 1.6, 0.8, 0.8, 'F')
-      texto(reais(c.total), L - M - 7, yc + 1.2, { tam: 9, negrito: true, alinhar: 'right' })
-      yc += 9
-    }
-    y += alturaCard + 12
+  // Cabeçalho de tabela: faixa roxa clara com os nomes das colunas.
+  const cab = (colunas: { t: string; x: number; alinhar?: 'right' }[]) => {
+    preencher(COR.roxoClaro)
+    doc.rect(M, y, W, 7, 'F')
+    for (const c of colunas) texto(c.t, c.x, y + 4.7, { tam: 7.5, negrito: true, c: COR.roxo, alinhar: c.alinhar })
+    y += 7
   }
 
-  // ---------- Gastos, por dia ----------
+  // ---------- Resumo por categoria ----------
+  texto('Resumo por categoria', M, y, { tam: 11, negrito: true })
+  y += 4
+  const xc = { cat: M + 3, barra: M + 70, pct: L - M - 34, valor: L - M - 3 }
+  cab([
+    { t: 'Categoria', x: xc.cat },
+    { t: 'Participação', x: xc.barra },
+    { t: '%', x: xc.pct, alinhar: 'right' },
+    { t: 'Valor', x: xc.valor, alinhar: 'right' },
+  ])
+  const lBarra = xc.pct - 12 - xc.barra
+  e.porCategoria.forEach((c, i) => {
+    if (i % 2 === 1) {
+      preencher(COR.zebra)
+      doc.rect(M, y, W, 6.5, 'F')
+    }
+    texto(cortar(c.categoria, xc.barra - xc.cat - 4, 8.5), xc.cat, y + 4.4, { tam: 8.5 })
+    preencher(COR.linha)
+    doc.rect(xc.barra, y + 2.4, lBarra, 1.8, 'F')
+    preencher(COR.roxo)
+    doc.rect(xc.barra, y + 2.4, Math.max(0.8, (c.total / (e.porCategoria[0].total || 1)) * lBarra), 1.8, 'F')
+    texto(`${c.percentual}%`, xc.pct, y + 4.4, { tam: 8.5, c: COR.suave, alinhar: 'right' })
+    texto(reais(c.total), xc.valor, y + 4.4, { tam: 8.5, negrito: true, alinhar: 'right' })
+    y += 6.5
+  })
+  if (!e.porCategoria.length) {
+    texto('Nenhum gasto neste mês.', xc.cat, y + 4.4, { tam: 8.5, c: COR.suave })
+    y += 6.5
+  }
+  traco(COR.linha)
+  doc.line(M, y, L - M, y)
+  y += 11
+
+  // ---------- Lançamentos ----------
+  const xl = { data: M + 3, desc: M + 24, cat: M + 80, forma: M + 112, valor: L - M - 3 }
+  const cabecalhoLancamentos = (continua: boolean) => {
+    texto(continua ? 'Lançamentos (continuação)' : 'Lançamentos', M, y, { tam: 11, negrito: true })
+    y += 4
+    cab([
+      { t: 'Data', x: xl.data },
+      { t: 'Descrição', x: xl.desc },
+      { t: 'Categoria', x: xl.cat },
+      { t: e.aba === 'nubank' ? 'Forma' : 'Carteira', x: xl.forma },
+      { t: 'Valor (R$)', x: xl.valor, alinhar: 'right' },
+    ])
+  }
   const novaPagina = () => {
     doc.addPage()
-    fundo(false)
-    y = 22
+    preencher(COR.roxo)
+    doc.rect(0, 0, L, 4, 'F')
+    y = 16
+    cabecalhoLancamentos(true)
   }
-  texto('Gastos', M, y, { tam: 12, negrito: true })
-  y += 8
-  if (!e.linhas.length) texto('Nenhum gasto neste mês.', M, y + 4, { tam: 10, c: COR.suave })
+  if (y > A - 50) novaPagina()
+  else cabecalhoLancamentos(false)
 
-  // Lista igual à do Extrato do app: o dia em cinza e, em cada gasto, o ícone redondo, o nome, a linha
-  // de detalhe e o valor.
-  const ICONE = 9.5
-  const xTexto = M + ICONE + 4
-  let dia = ''
-  for (const l of e.linhas) {
-    if (l.data !== dia) {
-      // O título do dia não fica sozinho no fim da página: precisa caber com pelo menos um gasto.
-      if (y > A - 44) novaPagina()
-      dia = l.data
-      y += 5
-      texto(tituloDoDia(l.data), M, y, { tam: 9, negrito: true, c: COR.suave })
-      y += 3
-    }
-    if (y > A - 32) novaPagina()
-    // Pago com dinheiro à parte: em amarelo. Outros gastos à parte: em cinza.
-    const cor = l.dinheiroAParte ? COR.amarelo : l.foraDoTotal ? COR.suave : COR.branco
-    const sub = [l.categoria, l.detalhe, l.hora, l.dinheiroAParte ? 'dinheiro à parte' : l.foraDoTotal ? 'à parte' : '']
-      .filter(Boolean)
-      .join(' · ')
-    const icone = opcoes.icones?.get(`${l.descricao}|${l.categoria}`)
-    if (icone) doc.addImage(icone, 'PNG', M, y + 1.5, ICONE, ICONE, `icone-${l.descricao}|${l.categoria}`, 'FAST')
-    else {
-      preencher(COR.card)
-      doc.circle(M + ICONE / 2, y + 1.5 + ICONE / 2, ICONE / 2, 'F')
-    }
-    texto(cortar(l.descricao, L - M - 42 - xTexto, 10, true), xTexto, y + 5.6, { tam: 10, negrito: true, c: cor })
-    texto(cortar(sub, L - M - 42 - xTexto, 8), xTexto, y + 10, { tam: 8, c: l.dinheiroAParte ? COR.amarelo : COR.suave })
-    texto(`-${reais(l.valor)}`, L - M, y + 5.6, { tam: 10, negrito: true, c: cor, alinhar: 'right' })
-    y += 13.5
-    doc.setDrawColor(COR.borda[0], COR.borda[1], COR.borda[2])
-    doc.setLineWidth(0.15)
-    doc.line(xTexto, y - 1, L - M, y - 1)
+  if (!e.linhas.length) {
+    texto('Nenhum lançamento neste mês.', xl.data, y + 5, { tam: 8.5, c: COR.suave })
+    y += 7
   }
+  // Espaço que o total precisa no fim da página (com a linha do "à parte", quando tem).
+  const espacoTotal = e.foraDoTotal > 0 ? 30 : 24
+  e.linhas.forEach((l, i) => {
+    // A última linha só vai para a página seguinte se não couber junto com o total.
+    const ultima = i === e.linhas.length - 1
+    if (y > A - (ultima ? espacoTotal + 7 : 24)) novaPagina()
+    if (i % 2 === 1) {
+      preencher(COR.zebra)
+      doc.rect(M, y, W, 6.5, 'F')
+    }
+    // Pago com dinheiro à parte: em âmbar. Outros gastos à parte: em cinza. Os dois ficam fora do total.
+    const cor = l.dinheiroAParte ? COR.ambar : l.foraDoTotal ? COR.suave : COR.texto
+    const marca = l.dinheiroAParte ? ' (dinheiro à parte)' : l.foraDoTotal ? ' (à parte)' : ''
+    texto(dataBr(l.data), xl.data, y + 4.4, { tam: 8.5, c: COR.suave })
+    texto(cortar(l.descricao + marca, xl.cat - xl.desc - 4, 8.5), xl.desc, y + 4.4, { tam: 8.5, c: cor })
+    texto(cortar(l.categoria, xl.forma - xl.cat - 4, 8.5), xl.cat, y + 4.4, { tam: 8.5, c: COR.suave })
+    texto(cortar(l.detalhe, xl.valor - xl.forma - 22, 8.5), xl.forma, y + 4.4, { tam: 8.5, c: COR.suave })
+    texto(`-${reais(l.valor).replace('R$ ', '')}`, xl.valor, y + 4.4, { tam: 8.5, negrito: true, c: cor, alinhar: 'right' })
+    y += 6.5
+  })
 
-  // Total no fim da lista.
-  if (e.linhas.length) {
-    if (y > A - 34) novaPagina()
-    y += 4
-    preencher(COR.card)
-    doc.roundedRect(M, y, L - 2 * M, e.foraDoTotal > 0 ? 18 : 13, 4, 4, 'F')
-    texto(`Total de ${nomeMes}`, M + 7, y + 8.4, { tam: 10, negrito: true })
-    texto(reais(e.total), L - M - 7, y + 8.4, { tam: 11, negrito: true, alinhar: 'right' })
-    if (e.foraDoTotal > 0) texto(`À parte, fora do total: ${reais(e.foraDoTotal)}`, M + 7, y + 14, { tam: 8, c: COR.suave })
+  // Total no fim da tabela.
+  if (y > A - espacoTotal) novaPagina()
+  traco(COR.roxo, 0.4)
+  doc.line(M, y, L - M, y)
+  texto('Total do mês', xl.data, y + 6, { tam: 9.5, negrito: true })
+  texto(reais(e.total), xl.valor, y + 6, { tam: 9.5, negrito: true, alinhar: 'right' })
+  if (e.foraDoTotal > 0) {
+    texto('À parte (fora do total)', xl.data, y + 12, { tam: 8, c: COR.suave })
+    texto(reais(e.foraDoTotal), xl.valor, y + 12, { tam: 8, c: COR.suave, alinhar: 'right' })
   }
 
   // ---------- Rodapé ----------
   const paginas = doc.getNumberOfPages()
   for (let p = 1; p <= paginas; p++) {
     doc.setPage(p)
-    texto(`Gerado em ${opcoes.geradoEm} · Minha rotina`, M, A - 10, { tam: 7, c: COR.apagado })
-    texto(`${p}/${paginas}`, L - M, A - 10, { tam: 7, c: COR.apagado, alinhar: 'right' })
+    traco(COR.linha)
+    doc.line(M, A - 14, L - M, A - 14)
+    texto(`Minha rotina · Extrato ${cartao} · ${periodo}`, M, A - 9, { tam: 7, c: COR.suave })
+    texto(`Página ${p} de ${paginas}`, L - M, A - 9, { tam: 7, c: COR.suave, alinhar: 'right' })
   }
 
   return doc.output('blob')

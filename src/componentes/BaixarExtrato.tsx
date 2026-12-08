@@ -25,11 +25,9 @@ export function BotaoBaixarExtrato({ aba }: { aba: Aba }) {
   const pdf = async () => {
     setGerando('pdf')
     try {
-      const [{ gerarPdfExtrato }, { iconesDosGastos }] = await Promise.all([import('../lib/extratoPdf'), import('./iconesPdf')])
-      const e = extrato()
+      const { gerarPdfExtrato } = await import('../lib/extratoPdf')
       const [a, m, d] = hoje.split('-')
-      const icones = await iconesDosGastos(e.linhas)
-      baixarArquivo(await gerarPdfExtrato(e, { usuario: 'Lucas', geradoEm: `${d}/${m}/${a}`, icones }), `${nomeArquivo}.pdf`)
+      baixarArquivo(await gerarPdfExtrato(extrato(), { usuario: 'Lucas', geradoEm: `${d}/${m}/${a}` }), `${nomeArquivo}.pdf`)
       avisar('PDF do extrato baixado.')
       setAberto(false)
     } catch {
@@ -60,7 +58,7 @@ export function BotaoBaixarExtrato({ aba }: { aba: Aba }) {
               <span className="baixar-selo pdf">PDF</span>
               <span>
                 <strong>{gerando === 'pdf' ? 'Gerando…' : 'PDF do extrato'}</strong>
-                <small>No visual do app, pronto para ver, imprimir ou mandar.</small>
+                <small>Como extrato de banco: resumo e tabela, pronto para imprimir ou mandar.</small>
               </span>
             </button>
             <button type="button" className="baixar-opcao" onClick={excel} disabled={gerando !== null}>
