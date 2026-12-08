@@ -6,7 +6,7 @@ import { BotaoBaixarExtrato } from '../componentes/BaixarExtrato'
 import { FolhaGasto, type ModoGasto } from '../componentes/FolhaGasto'
 import { FolhaDeposito } from '../componentes/FolhaDeposito'
 import { FolhaValor } from '../componentes/FolhaValor'
-import { IconeAnterior, IconeAssinatura, IconeBusca, IconeCategoria, IconeLapis, IconeExtrato, IconeLimite, IconeMais, IconePorquinho, IconeProximo, IconeResumo, Logo } from '../componentes/icones'
+import { IconeAnterior, IconeAssinatura, IconeBusca, IconeCategoria, IconeLapis, IconeExtrato, IconeLimite, IconeMais, IconeCaixinha, IconeProximo, IconeResumo, Logo } from '../componentes/icones'
 import { SeletorMes } from '../componentes/SeletorMes'
 import { IconeGasto } from '../componentes/IconeGasto'
 import { ItemDeslizavel } from '../componentes/ItemDeslizavel'
@@ -31,7 +31,7 @@ import {
   type Certo,
 } from '../lib/calculos'
 import { dataCurta, dataNoMes, diaDe, mesDe, nomeDoMes, somarMeses } from '../lib/datas'
-import { resumoCofrinho } from '../lib/cofrinho'
+import { resumoCaixinha } from '../lib/caixinha'
 import { faturaDoMes, itensDaFatura } from '../lib/fatura'
 import { formatarReais } from '../lib/dinheiro'
 
@@ -185,9 +185,9 @@ export default function PaginaAba({ aba, detalhado = false, extrato = false }: {
         />
         <nav className="atalhos" aria-label="Atalhos">
           {aba === 'nubank' && (
-          <Link to="/cofrinho" className="atalho">
-            <IconePorquinho tamanho={16} />
-            <span>Cofrinho</span>
+          <Link to="/caixinha" className="atalho">
+            <IconeCaixinha tamanho={16} />
+            <span>Caixinha</span>
           </Link>
         )}
         <Link to="/compras-futuras" className="atalho">
@@ -368,11 +368,11 @@ export default function PaginaAba({ aba, detalhado = false, extrato = false }: {
           Extrato
         </Link>
         {aba === 'nubank' ? (
-          <Link to="/cofrinho" className="carteira-acao">
+          <Link to="/caixinha" className="carteira-acao">
             <span>
-              <IconePorquinho tamanho={20} />
+              <IconeCaixinha tamanho={20} />
             </span>
-            Cofrinho
+            Caixinha
           </Link>
         ) : (
           <button type="button" className="carteira-acao" onClick={() => setFolhaValor('deposito')}>
@@ -569,9 +569,9 @@ function CardFatura() {
   )
 }
 
-/** Um card em destaque: o cofrinho no Nubank, ou o lembrete do recebido / depósito que falta. */
+/** Um card em destaque: a caixinha no Nubank, ou o lembrete do recebido / depósito que falta. */
 function AvisoCarteira({ aba, aoDepositar, aoEditarRecebido }: { aba: Aba; aoDepositar: () => void; aoEditarRecebido: () => void }) {
-  const { dados, hoje, mes } = useEstado()
+  const { dados, mes } = useEstado()
   if (aba === 'nubank') {
     if (recebidoDoMes(dados, mes) <= 0) {
       return (
@@ -586,19 +586,15 @@ function AvisoCarteira({ aba, aoDepositar, aoEditarRecebido }: { aba: Aba; aoDep
         </button>
       )
     }
-    const cofre = resumoCofrinho(dados, hoje)
+    const cofre = resumoCaixinha(dados)
     return (
-      <Link to="/cofrinho" className="carteira-aviso">
+      <Link to="/caixinha" className="carteira-aviso">
         <span className="carteira-aviso-icone">
-          <IconePorquinho tamanho={18} />
+          <IconeCaixinha tamanho={18} />
         </span>
         <span>
-          <strong>{formatarReais(cofre.total)} no cofrinho</strong>
-          <small>
-            {cofre.meta
-              ? `Meta do mês: ${formatarReais(Math.max(0, cofre.noMes))} de ${formatarReais(cofre.meta)}`
-              : 'Fora do livre para gastar. Toque para guardar ou retirar.'}
-          </small>
+          <strong>{formatarReais(cofre.total)} na caixinha</strong>
+          <small>Guardado à parte. Toque para depositar ou retirar.</small>
         </span>
       </Link>
     )
@@ -641,13 +637,6 @@ function CardNubank({ aoEditarRecebido }: { aoEditarRecebido: () => void }) {
               : ''}
         </span>
       </div>
-      {r.guardado !== 0 && (
-        <p className="card-principal-nota">
-          {r.guardado > 0
-            ? `${formatarReais(r.guardado)} foram para o cofrinho (fora do livre)`
-            : `${formatarReais(-r.guardado)} saíram do cofrinho para este mês`}
-        </p>
-      )}
       {r.dinheiroAParte > 0 && (
         <p className="card-principal-nota">Pago com dinheiro à parte: {formatarReais(r.dinheiroAParte)} (fora da conta)</p>
       )}

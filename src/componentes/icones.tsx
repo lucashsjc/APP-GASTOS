@@ -278,6 +278,16 @@ export const IconePorquinho = (p: Props) => (
   </Svg>
 )
 
+/** Caixinha: uma caixa com uma moeda entrando. */
+export const IconeCaixinha = (p: Props) => (
+  <Svg {...p}>
+    <path d="M4 10h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+    <path d="M3 7h18v3H3z" />
+    <path d="M10 14h4" />
+    <circle cx="12" cy="3.6" r="1.6" />
+  </Svg>
+)
+
 export const IconeExtrato = (p: Props) => (
   <Svg {...p}>
     <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />

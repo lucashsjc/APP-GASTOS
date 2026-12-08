@@ -70,11 +70,11 @@ export function montarExportacao(dados: Dados): AbaXlsx[] {
         ]),
     },
     {
-      nome: 'Cofrinho',
+      nome: 'Caixinha',
       colunas: ['Mês', 'Movimento', 'Valor', 'Descrição'],
       linhas: [...(dados.guardados ?? [])]
         .sort((a, b) => a.mes.localeCompare(b.mes))
-        .map((g) => [`${g.mes.slice(5)}/${g.mes.slice(0, 4)}`, g.tipo === 'guardar' ? 'Guardou' : 'Retirou', { centavos: g.valor_centavos }, g.descricao]),
+        .map((g) => [`${g.mes.slice(5)}/${g.mes.slice(0, 4)}`, g.tipo === 'guardar' ? 'Depósito' : 'Retirada', { centavos: g.valor_centavos }, g.descricao]),
     },
     {
       nome: 'Limites',

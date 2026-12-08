@@ -1,38 +1,22 @@
-import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { IconeAnterior, IconeProximo } from '../componentes/icones'
 import { Valor } from '../componentes/Valor'
-import { repo } from '../data/repo'
 import { useEstado } from '../estado'
 import { mesDe, nomeDoMes, somarMeses, tituloDoMes } from '../lib/datas'
 import { formatarReais } from '../lib/dinheiro'
 import { fechamentoDoMes } from '../lib/fechamento'
-import { FolhaGuardar } from './Cofrinho'
 
-/** Fechamento do mês: quanto entrou, quanto saiu e o que sobrou, com o botão para guardar a sobra. */
+/** Fechamento do mês: quanto entrou, quanto saiu e o que sobrou. */
 export default function Fechamento() {
-  const { dados, hoje, executar, avisar } = useEstado()
+  const { dados, hoje } = useEstado()
   const navegar = useNavigate()
   const [params, setParams] = useSearchParams()
   const atual = mesDe(hoje)
   const pedido = params.get('mes')
   const mes = pedido && /^\d{4}-\d{2}$/.test(pedido) && pedido <= atual ? pedido : somarMeses(atual, -1)
-  const [confirmando, setConfirmando] = useState(false)
-  const [outroValor, setOutroValor] = useState(false)
   const f = fechamentoDoMes(dados, mes, hoje)
   const emAndamento = mes === atual
-  const irPara = (m: string) => {
-    setConfirmando(false)
-    setParams({ mes: m }, { replace: true })
-  }
-
-  const guardarTudo = async () => {
-    setConfirmando(false)
-    const ok = await executar(() =>
-      repo.criarGuardado({ mes, valor_centavos: f.nubank.sobra, tipo: 'guardar', descricao: `Sobra de ${nomeDoMes(mes)}` }),
-    )
-    if (ok) avisar(`${formatarReais(f.nubank.sobra)} de ${nomeDoMes(mes)} foram para o cofrinho.`)
-  }
+  const irPara = (m: string) => setParams({ mes: m }, { replace: true })
 
   const linha = (rotulo: string, valor: string, classe?: string) => (
     <div className="fechamento-linha">
@@ -68,39 +52,8 @@ export default function Fechamento() {
         {f.temRecebido ? <Valor centavos={f.nubank.sobra} /> : <strong className="fechamento-sem">Sem recebido</strong>}
         {!f.temRecebido ? (
           <p className="cofrinho-nota">Coloque o recebido de {nomeDoMes(mes)} no Nubank para ver quanto sobrou.</p>
-        ) : f.nubank.sobra > 0 && !emAndamento ? (
-          confirmando ? (
-            <div className="confirmar-pagamento">
-              <span>
-                Mandar {formatarReais(f.nubank.sobra)} para o cofrinho? Sai do livre de {nomeDoMes(mes)}.
-              </span>
-              <div>
-                <button type="button" className="botao-texto" onClick={() => setConfirmando(false)}>
-                  Não
-                </button>
-                <button type="button" className="botao-confirmar" onClick={guardarTudo}>
-                  Guardar
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="cofrinho-botoes">
-              <button type="button" className="botao-principal botao-nubank" onClick={() => setConfirmando(true)}>
-                Guardar tudo
-              </button>
-              <button type="button" className="botao-secundario" onClick={() => setOutroValor(true)}>
-                Só uma parte
-              </button>
-            </div>
-          )
         ) : (
-          !emAndamento && (
-            <p className="cofrinho-nota">
-              {f.nubank.guardado > 0
-                ? `Tudo certo: ${formatarReais(f.nubank.guardado)} de ${nomeDoMes(mes)} estão no cofrinho.`
-                : `Não sobrou nada em ${nomeDoMes(mes)}.`}
-            </p>
-          )
+          !emAndamento && f.nubank.sobra <= 0 && <p className="cofrinho-nota">Não sobrou nada em {nomeDoMes(mes)}.</p>
         )}
       </section>
 
@@ -108,7 +61,6 @@ export default function Fechamento() {
         <h2>Nubank</h2>
         {linha('Recebido', formatarReais(f.nubank.recebido))}
         {linha('Gastou', `−${formatarReais(f.nubank.gasto)}`)}
-        {linha('Guardou no cofrinho', `−${formatarReais(f.nubank.guardado)}`)}
         {f.temRecebido && linha(emAndamento ? 'Livre' : 'Sobrou', formatarReais(f.nubank.sobra), 'positivo')}
         {f.nubank.variacao !== null && (
           <p className={`fechamento-comparacao ${f.nubank.variacao > 0 ? 'ruim' : 'bom'}`}>
@@ -140,15 +92,7 @@ export default function Fechamento() {
         )}
       </section>
 
-      <Link to="/cofrinho" className="card link-fixos">
-        <span>
-          <strong>Abrir o Cofrinho</strong>
-          <small>Ver tudo o que está guardado e a meta do mês.</small>
-        </span>
-        <IconeProximo tamanho={18} />
-      </Link>
 
-      {outroValor && <FolhaGuardar tipo="guardar" mesInicial={mes} aoFechar={() => setOutroValor(false)} />}
     </div>
   )
 }

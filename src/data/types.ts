@@ -114,19 +114,21 @@ export interface Limite {
 }
 
 /**
- * Dinheiro do Nubank guardado (ex.: na caixinha) ou tirado de lá. "guardar" sai do livre do mês;
- * "retirar" volta para o livre do mês.
+ * Movimento da caixinha: um depósito ("guardar") ou uma retirada, com a descrição de onde veio ou
+ * para onde foi o dinheiro. A caixinha é à parte: não muda o livre do mês.
  */
 export interface Guardado {
   id: string
-  /** Mês (AAAA-MM) de onde saiu ou para onde voltou o dinheiro. */
+  /** Mês (AAAA-MM) do movimento. */
   mes: string
   valor_centavos: number
   tipo: 'guardar' | 'retirar'
   descricao: string
+  /** Quando foi registrado (vem do banco). */
+  criado_em?: string
 }
 
-export type NovoGuardado = Omit<Guardado, 'id'>
+export type NovoGuardado = Omit<Guardado, 'id' | 'criado_em'>
 
 export type StatusProjeto = 'a_fazer' | 'andamento' | 'entregue'
 

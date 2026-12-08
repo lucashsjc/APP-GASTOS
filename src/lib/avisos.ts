@@ -1,12 +1,10 @@
-// Avisos de dinheiro da tela Hoje: limite perto ou estourado, gasto acima do ritmo, meta do cofrinho e
+// Avisos de dinheiro da tela Hoje: limite perto ou estourado, gasto acima do ritmo, fatura e
 // o recebido / depósito do mês que ainda não foi colocado. Testes em avisos.test.ts.
 
 import type { Aba, Dados } from '../data/types'
 import { depositosDoMes, recebidoDoMes } from './calculos'
-import { resumoCofrinho } from './cofrinho'
-import { dataCurta, diaDe, diasNoMes, mesDe, nomeDoMes, somarMeses } from './datas'
+import { dataCurta, mesDe, somarMeses } from './datas'
 import { faturaDoMes } from './fatura'
-import { sobraParaGuardar } from './fechamento'
 import { formatarReais } from './dinheiro'
 import { usoDosLimites } from './extras'
 import { ritmoDoMes } from './ritmo'
@@ -63,18 +61,6 @@ export function avisosDinheiro(dados: Dados, hoje: string): AvisoDinheiro[] {
     }
   }
 
-  // Meta do cofrinho: lembra nos últimos 10 dias do mês, se ainda não guardou tudo.
-  const cofre = resumoCofrinho(dados, hoje, 0)
-  if (cofre.meta && cofre.noMes < cofre.meta && diasNoMes(mes) - diaDe(hoje) < 10) {
-    avisos.push({
-      chave: 'cofrinho',
-      titulo: 'Cofrinho',
-      texto: `Faltam ${formatarReais(cofre.meta - Math.max(0, cofre.noMes))} para a meta de guardar deste mês`,
-      rota: '/cofrinho',
-      grave: false,
-    })
-  }
-
   // Fatura do Nubank fechada e não paga: avisa nos 5 dias antes de vencer (e se venceu).
   const fatura = faturaDoMes(dados, somarMeses(mes, -1), hoje)
   if (fatura.total > 0 && !fatura.paga && fatura.diasParaVencer <= 5 && fatura.diasParaVencer >= -3) {
@@ -89,18 +75,6 @@ export function avisosDinheiro(dados: Dados, hoje: string): AvisoDinheiro[] {
             : `Venceu em ${dataCurta(fatura.vence)}. Já pagou? Toque em Paguei a fatura no Nubank.`,
       rota: '/nubank',
       grave: fatura.diasParaVencer <= 1,
-    })
-  }
-
-  // Fechamento: nos 10 primeiros dias, lembra de mandar a sobra do mês passado para o cofrinho.
-  const sobra = sobraParaGuardar(dados, hoje)
-  if (sobra) {
-    avisos.push({
-      chave: 'fechamento',
-      titulo: `Fechamento de ${nomeDoMes(sobra.mes)}`,
-      texto: `Sobraram ${formatarReais(sobra.valor)} no Nubank. Toque para guardar no cofrinho`,
-      rota: `/fechamento?mes=${sobra.mes}`,
-      grave: false,
     })
   }
 

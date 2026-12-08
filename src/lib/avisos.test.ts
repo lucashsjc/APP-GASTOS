@@ -54,9 +54,9 @@ describe('avisos de dinheiro', () => {
     expect(avisos.some((a) => a.chave === 'recebido' || a.chave === 'deposito')).toBe(false)
   })
 
-  it('lembra a meta do cofrinho no fim do mês e o recebido que falta', () => {
+  it('lembra o recebido e o depósito do Caju que faltam (a caixinha não gera aviso)', () => {
     const d = dados()
-    expect(avisosDinheiro(d, '2026-11-25').find((a) => a.chave === 'cofrinho')?.texto).toContain('R$ 150,00')
+    expect(avisosDinheiro(d, '2026-11-25').some((a) => a.chave === 'cofrinho')).toBe(false)
     expect(avisosDinheiro({ ...d, recebidos: [], depositos: [] }, '2026-11-10').map((a) => a.chave)).toEqual(
       expect.arrayContaining(['recebido', 'deposito']),
     )

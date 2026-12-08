@@ -1,9 +1,7 @@
-// Fechamento do mês: o balanço de um mês que acabou (Nubank e Caju) e quanto sobrou para mandar ao
-// cofrinho. Testes em fechamento.test.ts.
+// Fechamento do mês: o balanço de um mês que acabou (Nubank e Caju) e quanto sobrou. Testes em fechamento.test.ts.
 
 import type { Dados } from '../data/types'
 import { depositosDoMes, recebidoDoMes, resumoNubank, saldoCajuDoMes } from './calculos'
-import { diaDe, mesDe, somarMeses } from './datas'
 import { somar } from './dinheiro'
 import { resumoDoMes } from './extras'
 import { faturaDoMes, type Fatura } from './fatura'
@@ -14,8 +12,7 @@ export interface Fechamento {
     recebido: number
     /** Tudo o que saiu no mês (fixos, parcelas e compras, inclusive os à parte). */
     gasto: number
-    guardado: number
-    /** O que sobrou do recebido: dá para mandar para o cofrinho. */
+    /** O que sobrou do recebido no mês. */
     sobra: number
     variacao: number | null
     campea: { categoria: string; total: number; percentual: number } | null
@@ -44,7 +41,6 @@ export function fechamentoDoMes(dados: Dados, mes: string, hoje: string): Fecham
     nubank: {
       recebido,
       gasto: nu.certos.total + nu.outros + nu.aParte,
-      guardado: nu.guardado,
       sobra: Math.max(0, nu.livre),
       variacao: rNu.variacao,
       campea: rNu.campea,
@@ -59,16 +55,4 @@ export function fechamentoDoMes(dados: Dados, mes: string, hoje: string): Fecham
     fatura: faturaDoMes(dados, mes, hoje),
     temRecebido: recebido > 0,
   }
-}
-
-/**
- * Aviso do Hoje nos 10 primeiros dias do mês: o mês passado fechou e sobrou dinheiro no Nubank que
- * ainda não foi para o cofrinho. Null quando não tem nada para mostrar.
- */
-export function sobraParaGuardar(dados: Dados, hoje: string): { mes: string; valor: number } | null {
-  if (diaDe(hoje) > 10) return null
-  const mes = somarMeses(mesDe(hoje), -1)
-  if (recebidoDoMes(dados, mes) <= 0) return null
-  const livre = resumoNubank(dados, mes, hoje).livre
-  return livre > 0 ? { mes, valor: livre } : null
 }

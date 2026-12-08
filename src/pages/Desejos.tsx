@@ -8,7 +8,7 @@ import { repo } from '../data/repo'
 import type { Desejo } from '../data/types'
 import { useEstado } from '../estado'
 import { resumoNubank } from '../lib/calculos'
-import { planoDoDesejo, resumoCofrinho, type PlanoDesejo } from '../lib/cofrinho'
+import { planoDoDesejo, resumoCaixinha, type PlanoDesejo } from '../lib/caixinha'
 import { mesDe } from '../lib/datas'
 import { formatarReais, lerReais, somar } from '../lib/dinheiro'
 
@@ -16,19 +16,16 @@ function textoDoPlano(p: PlanoDesejo): { texto: string; classe: string } {
   switch (p.tipo) {
     case 'cabe':
       return { texto: `Cabe no livre deste mês (sobram ${formatarReais(p.sobra)})`, classe: 'bom' }
-    case 'cofrinho':
-      return { texto: `Dá com o cofrinho (ficam ${formatarReais(p.sobraNoCofrinho)} guardados)`, classe: 'bom' }
-    case 'meses':
-      return {
-        texto: `Faltam ${formatarReais(p.falta)}: guardando a meta, em ${p.meses} ${p.meses === 1 ? 'mês' : 'meses'}`,
-        classe: 'medio',
-      }
-    case 'sem-meta':
-      return { texto: `Faltam ${formatarReais(p.falta)}. Defina a meta no cofrinho para ver em quantos meses.`, classe: 'medio' }
+    case 'caixinha':
+      return { texto: `Dá com a caixinha (ficam ${formatarReais(p.sobra)} guardados)`, classe: 'bom' }
+    case 'juntando':
+      return { texto: 'Dá juntando o livre do mês com a caixinha', classe: 'medio' }
+    case 'falta':
+      return { texto: `Faltam ${formatarReais(p.falta)} (contando o livre e a caixinha)`, classe: 'medio' }
   }
 }
 
-/** Compras futuras: o que quer comprar e se dá agora, com o cofrinho ou em quantos meses. */
+/** Compras futuras: o que quer comprar e se dá agora, com a caixinha ou quanto falta. */
 export default function Desejos() {
   const { dados, hoje, executar } = useEstado()
   const navegar = useNavigate()
@@ -36,7 +33,7 @@ export default function Desejos() {
   const [comprando, setComprando] = useState<Desejo | null>(null)
   const desejos = dados.desejos ?? []
   const livre = resumoNubank(dados, mesDe(hoje), hoje).livre
-  const cofre = resumoCofrinho(dados, hoje)
+  const cofre = resumoCaixinha(dados)
 
   return (
     <div className="pagina pagina-desejos">
@@ -59,7 +56,7 @@ export default function Desejos() {
             <span>{formatarReais(somar(desejos.map((d) => d.valor_centavos)))}</span>
           </div>
           <div>
-            <small>Livre + cofrinho</small>
+            <small>Livre + caixinha</small>
             <span>{formatarReais(Math.max(0, livre) + Math.max(0, cofre.total))}</span>
           </div>
         </div>
@@ -70,7 +67,7 @@ export default function Desejos() {
       ) : (
         <ul className="lista lista-desejos">
           {desejos.map((d) => {
-            const plano = textoDoPlano(planoDoDesejo(d.valor_centavos, livre, cofre.total, cofre.meta))
+            const plano = textoDoPlano(planoDoDesejo(d.valor_centavos, livre, cofre.total))
             return (
               <li key={d.id}>
                 <ItemDeslizavel

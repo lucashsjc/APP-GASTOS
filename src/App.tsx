@@ -12,7 +12,7 @@ import PaginaHoje from './hoje/PaginaHoje'
 import Ajustes from './pages/Ajustes'
 import Assinaturas from './pages/Assinaturas'
 import Busca from './pages/Busca'
-import Cofrinho from './pages/Cofrinho'
+import Caixinha from './pages/Caixinha'
 import Fechamento from './pages/Fechamento'
 import ProjetosUnivap from './pages/ProjetosUnivap'
 import PaginaStockPy from './stockpy/PaginaStockPy'
@@ -86,7 +86,8 @@ export default function App() {
             <Route path="/nubank/resumo" element={<ResumoMes aba="nubank" />} />
             <Route path="/caju/resumo" element={<ResumoMes aba="caju" />} />
             <Route path="/busca" element={<Busca />} />
-            <Route path="/cofrinho" element={<Cofrinho />} />
+            <Route path="/caixinha" element={<Caixinha />} />
+            <Route path="/cofrinho" element={<Navigate to="/caixinha" replace />} />
             <Route path="/fechamento" element={<Fechamento />} />
             <Route path="/univap" element={<ProjetosUnivap />} />
             <Route path="/univap/stockpy" element={<PaginaStockPy />} />
@@ -146,8 +147,8 @@ function Transicao({ children }: { children: React.ReactNode }) {
 /** Barra de baixo de todas as telas, como nos apps de banco: a área aberta fica numa pílula grafite. */
 function BarraPrincipal() {
   const { pathname } = useLocation()
-  // Telas do Nubank que ficam fora de /nubank (cofrinho, compras futuras, busca, assinaturas).
-  const doNubank = /^\/(nubank|cofrinho|fechamento|compras-futuras|busca|assinaturas)(\/|$)/.test(pathname)
+  // Telas do Nubank que ficam fora de /nubank (caixinha, compras futuras, busca, assinaturas).
+  const doNubank = /^\/(nubank|caixinha|fechamento|compras-futuras|busca|assinaturas)(\/|$)/.test(pathname)
   const itens = [
     { rota: '/', nome: 'Hoje', ativo: pathname === '/', icone: <IconeHoje tamanho={22} /> },
     { rota: '/nubank', nome: 'Nubank', ativo: doNubank, icone: <Logo aba="nubank" tamanho={24} /> },

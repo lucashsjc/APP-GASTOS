@@ -100,7 +100,7 @@ export function criarRepoLocal(): Repo {
     },
 
     async criarGuardado(dados) {
-      alterar((d) => (d.guardados = [...(d.guardados ?? []), { ...dados, id: crypto.randomUUID() }]))
+      alterar((d) => (d.guardados = [...(d.guardados ?? []), { ...dados, id: crypto.randomUUID(), criado_em: new Date().toISOString() }]))
     },
     async excluirGuardado(id) {
       alterar((d) => (d.guardados = (d.guardados ?? []).filter((g) => g.id !== id)))

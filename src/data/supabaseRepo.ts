@@ -169,7 +169,7 @@ export function criarRepoSupabase(): Repo {
   /** Cofrinho. Antes do 016_cofrinho.sql as tabelas não existem: vem vazio. */
   async function lerCofrinho(): Promise<{ guardados: Guardado[]; meta: number | null; desejos: Desejo[] }> {
     const [g, m, w] = await Promise.all([
-      db.from('guardados').select('id, mes, valor_centavos, tipo, descricao').order('mes'),
+      db.from('guardados').select('id, mes, valor_centavos, tipo, descricao, criado_em').order('criado_em'),
       db.from('cofrinho').select('meta_mensal').maybeSingle(),
       db.from('desejos').select('id, nome, valor_centavos').order('criado_em'),
     ])
@@ -205,7 +205,7 @@ export function criarRepoSupabase(): Repo {
   }
 
   function erroDoCofrinho(e: { code?: string; message: string } | null) {
-    if (tabelaFalta(e)) throw new Error('Para usar o cofrinho, rode o supabase/016_cofrinho.sql no Supabase (e feche e abra o app).')
+    if (tabelaFalta(e)) throw new Error('Para usar a caixinha, rode o supabase/016_cofrinho.sql no Supabase (e feche e abra o app).')
     erro(e)
   }
 

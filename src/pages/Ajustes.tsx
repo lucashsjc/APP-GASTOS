@@ -76,7 +76,7 @@ export default function Ajustes({ email }: { email: string | null }) {
               <span>
                 <strong>Baixar backup (.xlsx)</strong>
                 <small>
-                  Cópia de segurança de tudo: gastos, cofrinho, limites, compras futuras, projetos e faculdade.
+                  Cópia de segurança de tudo: gastos, caixinha, limites, compras futuras, projetos e faculdade.
                   {ultimoBackup ? ` Último: ${dataCurta(ultimoBackup)}.` : ' Ainda não baixou neste aparelho.'}
                 </small>
               </span>
