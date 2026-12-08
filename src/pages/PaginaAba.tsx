@@ -344,13 +344,14 @@ export default function PaginaAba({ aba, detalhado = false, extrato = false }: {
   const abrir = (item: Certo | Gasto) => ('chave' in item ? acoesCerto.editar(item) : setFolha({ aba, gasto: item }))
 
   return (
-    <div className={`pagina pagina-${aba} tela-carteira`}>
-      <div className="carteira-fundo" aria-hidden="true" />
-
-      <div className="carteira-linha">
-        <h1>{NOMES[aba]}</h1>
-        <SeletorMes />
-      </div>
+    <div className={`pagina pagina-${aba} tela-carteira tela-roxa`}>
+      <header className="roxo-topo">
+        <div className="carteira-linha">
+          <h1>{NOMES[aba]}</h1>
+          <SeletorMes />
+        </div>
+        <AtalhosTopo aba={aba} aoDepositar={() => setFolhaValor('deposito')} />
+      </header>
 
       <SaldoCarteira aba={aba} />
 
@@ -458,35 +459,43 @@ function SaldoCarteira({ aba }: { aba: Aba }) {
     const r = resumoNubank(dados, mes, hoje)
     return (
       <>
-        <div className="carteira-saldo">
-          <small>Livre para gastar</small>
+        <Link to="/nubank/detalhes" className="carteira-saldo">
+          <span className="saldo-titulo">
+            Livre para gastar <IconeProximo tamanho={18} />
+          </span>
           <Valor centavos={r.livre} className={r.livre < 0 ? 'negativo' : ''} />
-        </div>
-        <Link to="/nubank/detalhes" className="carteira-faixa">
-          <span className="carteira-faixa-nome">Cartão Nubank ›</span>
-          <span>
+        </Link>
+        <div className="saldo-chips">
+          <span className="saldo-chip">
+            <Logo aba="nubank" tamanho={18} />
             Gasto <b>{formatarReais(r.certos.total + r.outros + r.aParte)}</b>
           </span>
-          <Logo aba="nubank" tamanho={22} />
-        </Link>
+          {r.recebido > 0 && (
+            <span className="saldo-chip">
+              Recebido <b>{formatarReais(r.recebido)}</b>
+            </span>
+          )}
+        </div>
       </>
     )
   }
   const c = cardCaju(dados, mes, hoje)
   return (
     <>
-      <div className="carteira-saldo">
-        <small>{c.modo === 'passado' ? `Sobrou em ${nomeDoMes(mes)}` : 'Saldo no Caju'}</small>
+      <Link to="/caju/detalhes" className="carteira-saldo">
+        <span className="saldo-titulo">
+          {c.modo === 'passado' ? `Sobrou em ${nomeDoMes(mes)}` : 'Saldo no Caju'} <IconeProximo tamanho={18} />
+        </span>
         <Valor centavos={c.saldo} className={c.saldo < 0 ? 'negativo' : ''} />
-      </div>
-      <Link to="/caju/detalhes" className="carteira-faixa">
-        {c.carteiras.map((x) => (
-          <span key={x.carteira}>
+      </Link>
+      <div className="saldo-chips">
+        {c.carteiras.map((x, i) => (
+          <span key={x.carteira} className="saldo-chip">
+            {i === 0 && <Logo aba="caju" tamanho={18} />}
             {x.nome} <b className={x.saldo < 0 ? 'negativo-texto' : undefined}>{formatarReais(x.saldo)}</b>
           </span>
         ))}
-        <Logo aba="caju" tamanho={22} />
-      </Link>
+      </div>
     </>
   )
 }
@@ -569,9 +578,46 @@ function CardFatura() {
   )
 }
 
+/** Os dois cards do topo roxo (atalhos), como os do app do banco. */
+function AtalhosTopo({ aba, aoDepositar }: { aba: Aba; aoDepositar: () => void }) {
+  const { dados, hoje } = useEstado()
+  if (aba === 'nubank') {
+    const cofre = resumoCaixinha(dados)
+    const meta = dados.metaCaixinha
+    const p = meta ? progressoMeta(dados, meta, hoje) : null
+    return (
+      <div className="atalhos-topo">
+        <Link to="/assinaturas" className="atalho-topo claro">
+          <IconeAssinatura tamanho={22} />
+          <span>Confira as assinaturas no cartão</span>
+        </Link>
+        <Link to="/caixinha" className="atalho-topo">
+          <IconeCaixinha tamanho={22} />
+          <span>
+            {formatarReais(cofre.total)} na caixinha
+            {meta && p && <small>{p.atingida ? 'Meta alcançada' : `Meta: ${Math.round(p.fracao * 100)}%`}</small>}
+          </span>
+        </Link>
+      </div>
+    )
+  }
+  return (
+    <div className="atalhos-topo">
+      <button type="button" className="atalho-topo claro" onClick={aoDepositar}>
+        <IconeCarteiraAcao />
+        <span>Registrar o depósito do Caju</span>
+      </button>
+      <Link to="/caju/resumo" className="atalho-topo">
+        <IconeResumo tamanho={22} />
+        <span>Resumo do mês</span>
+      </Link>
+    </div>
+  )
+}
+
 /** Um card em destaque: a caixinha no Nubank, ou o lembrete do recebido / depósito que falta. */
 function AvisoCarteira({ aba, aoDepositar, aoEditarRecebido }: { aba: Aba; aoDepositar: () => void; aoEditarRecebido: () => void }) {
-  const { dados, hoje, mes } = useEstado()
+  const { dados, mes } = useEstado()
   if (aba === 'nubank') {
     if (recebidoDoMes(dados, mes) <= 0) {
       return (
@@ -586,26 +632,8 @@ function AvisoCarteira({ aba, aoDepositar, aoEditarRecebido }: { aba: Aba; aoDep
         </button>
       )
     }
-    const cofre = resumoCaixinha(dados)
-    const meta = dados.metaCaixinha
-    const p = meta ? progressoMeta(dados, meta, hoje) : null
-    return (
-      <Link to="/caixinha" className="carteira-aviso">
-        <span className="carteira-aviso-icone">
-          <IconeCaixinha tamanho={18} />
-        </span>
-        <span>
-          <strong>{formatarReais(cofre.total)} na caixinha</strong>
-          <small>
-            {meta && p
-              ? p.atingida
-                ? `Meta de ${formatarReais(meta.valor_centavos)} alcançada`
-                : `Meta${meta.nome ? ` ${meta.nome}` : ''}: ${Math.round(p.fracao * 100)}% de ${formatarReais(meta.valor_centavos)}`
-              : 'Guardado à parte. Toque para depositar ou retirar.'}
-          </small>
-        </span>
-      </Link>
-    )
+    // A caixinha aparece no topo roxo.
+    return null
   }
   if (depositosDoMes(dados, mes).length > 0) return null
   return (

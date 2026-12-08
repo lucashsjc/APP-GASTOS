@@ -1,4 +1,4 @@
-/* Tema "vinho": fundo preto, degradê vinho no topo, cards grafite e vermelho de destaque. */
+/* Tema "roxo": fundo preto, topo roxo nas telas do banco, cards grafite e roxo de destaque. */
 :root {
   --fundo: #000;
   --card: #141416;
@@ -10,23 +10,25 @@
   --ambar: #ffc247;
   --negativo: #ff5148;
   /* Vermelho de destaque (botão de gasto, +, links); o texto em cima dele é branco. */
-  --vermelho: #ec3a52;
+  --vermelho: #9440e6;
   --sobre-destaque: #fff;
   /* Estados ativos (pílulas, abas): vermelho claro, com texto branco. */
   --pastel-lilas: #fff;
-  --pastel-azul: #ff5c70;
+  --pastel-azul: #a66bf0;
   --pastel-rosa: #fff;
   --sobre-pastel: #fff;
   --sobre-pastel-2: #4a4a52;
   --nubank: #8a05be;
   --caju: #e8195d;
   /* Cards de destaque: vinho escuro em degradê (o Nubank e o Caju só aparecem no logo). */
-  --cartao-nubank: linear-gradient(135deg, #5c1522 0%, #2b0b12 60%, #160609 100%);
-  --cartao-caju: linear-gradient(135deg, #5c1522 0%, #2b0b12 60%, #160609 100%);
+  --cartao-nubank: linear-gradient(135deg, #6a2bb0 0%, #3d1670 60%, #1f0a3b 100%);
+  --cartao-caju: linear-gradient(135deg, #6a2bb0 0%, #3d1670 60%, #1f0a3b 100%);
+  /* Fundo roxo do topo das telas do Nubank e do Caju. */
+  --roxo-topo: #53208a;
   --faculdade: #fff;
   --raio: 22px;
   /* Cor do brilho (sombras e destaques), em R, G, B. */
-  --brilho: 236, 58, 82;
+  --brilho: 148, 64, 230;
   --seguro-baixo: env(safe-area-inset-bottom, 0px);
   --seguro-topo: env(safe-area-inset-top, 0px);
 
@@ -5001,7 +5003,7 @@ a.botao-secundario {
   position: absolute;
   inset: -120px -16px auto;
   height: 520px;
-  background: radial-gradient(90% 70% at 50% 0%, rgba(122, 22, 40, 0.75) 0%, rgba(60, 10, 20, 0.45) 45%, transparent 75%);
+  background: radial-gradient(90% 70% at 50% 0%, rgba(90, 30, 150, 0.7) 0%, rgba(45, 15, 80, 0.4) 45%, transparent 75%);
   pointer-events: none;
   z-index: 0;
 }
@@ -5117,8 +5119,8 @@ a.botao-secundario {
 }
 
 .carteira-acao.principal > span {
-  background: linear-gradient(180deg, #ff5168 0%, #e0263f 100%);
-  box-shadow: 0 8px 22px rgba(236, 58, 82, 0.45);
+  background: linear-gradient(180deg, #a256f2 0%, #7a22d6 100%);
+  box-shadow: 0 8px 22px rgba(148, 64, 230, 0.45);
 }
 
 .carteira-acao:active > span {
@@ -5135,7 +5137,7 @@ a.botao-secundario {
   padding: 16px 18px;
   border-radius: 22px;
   background: linear-gradient(100deg, #4a111c 0%, #26090f 70%, #1a0709 100%);
-  border: 1px solid rgba(255, 92, 112, 0.18);
+  border: 1px solid rgba(176, 120, 245, 0.18);
   text-align: left;
   color: #fff;
 }
@@ -5164,7 +5166,7 @@ a.botao-secundario {
   height: 42px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.08);
-  color: #ff7a8a;
+  color: #b98cf5;
 }
 
 /* Card dos últimos gastos, com "Ver tudo" em vermelho. */
@@ -5255,7 +5257,7 @@ a.botao-secundario {
 }
 
 .cabecalho-marca small {
-  color: #ff7a8a;
+  color: #b98cf5;
 }
 
 .cabecalho-nav a.ativo {
@@ -5275,8 +5277,8 @@ a.botao-secundario {
 
 .link-extrato-icone,
 .cofrinho-selo {
-  background: rgba(236, 58, 82, 0.14);
-  color: #ff7a8a;
+  background: rgba(148, 64, 230, 0.14);
+  color: #b98cf5;
 }
 
 .tela-carteira > .carteira-fundo {
@@ -5545,7 +5547,7 @@ a.botao-secundario {
 }
 
 .barra-principal a.ativo .barra-principal-icone {
-  color: #ff5168;
+  color: #b98cf5;
 }
 
 .barra-principal a:active {
@@ -5838,8 +5840,8 @@ body {
 }
 
 .projeto-status.status-andamento {
-  background: rgba(236, 58, 82, 0.18);
-  color: #ff7a8a;
+  background: rgba(148, 64, 230, 0.18);
+  color: #b98cf5;
 }
 
 .projeto-status.status-entregue {
@@ -5872,7 +5874,7 @@ body {
   color: #fff;
   text-decoration: none;
   background: linear-gradient(100deg, #4a111c 0%, #26090f 70%, #1a0709 100%) !important;
-  border: 1px solid rgba(255, 92, 112, 0.18);
+  border: 1px solid rgba(176, 120, 245, 0.18);
 }
 
 .cartao-app-icone {
@@ -6124,7 +6126,7 @@ body {
 }
 
 .stockpy-matriz td.cheio {
-  color: #ff7a8a;
+  color: #b98cf5;
   font-weight: 700;
 }
 
@@ -6163,7 +6165,7 @@ body {
 
 .pagina-stockpy input:focus,
 .pagina-stockpy select:focus {
-  border-color: #ff7a8a;
+  border-color: #b98cf5;
 }
 
 .pagina-stockpy .stockpy-entrada .botao-lancar {
@@ -6461,9 +6463,9 @@ html[data-tela='pc'] .pagina-fechamento > .link-fixos {
   align-items: flex-start;
   gap: 2px;
   padding: 10px 12px;
-  border: 1px solid rgba(255, 92, 112, 0.35);
+  border: 1px solid rgba(176, 120, 245, 0.35);
   border-radius: 14px;
-  background: rgba(236, 58, 82, 0.1);
+  background: rgba(148, 64, 230, 0.1);
   color: var(--texto);
   font: inherit;
   text-align: left;
@@ -6551,7 +6553,7 @@ html[data-tela='pc'] .pagina-fechamento > .link-fixos {
   display: block;
   width: min(28px, 60%);
   border-radius: 4px 4px 0 0;
-  background: rgba(255, 92, 112, 0.35);
+  background: rgba(176, 120, 245, 0.35);
   transition: background 0.15s ease;
 }
 
@@ -6702,7 +6704,7 @@ html[data-tela='pc'] .pagina-fechamento > .link-fixos {
 /* Meta da caixinha */
 .meta-criar {
   width: 100%;
-  border: 1px dashed rgba(255, 92, 112, 0.45);
+  border: 1px dashed rgba(176, 120, 245, 0.45);
   background: transparent;
   color: var(--texto);
   font: inherit;
@@ -6813,4 +6815,245 @@ html[data-tela='pc'] .pagina-fechamento > .link-fixos {
 
 .ajuste svg {
   flex: none;
+}
+
+/* ---------- Estilo "app do banco": topo roxo, botões redondos numa fileira, seções com linha fina ---------- */
+
+html,
+body {
+  overflow-x: clip;
+}
+
+.tela-roxa {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* O roxo vai até o alto da tela (por trás do cabeçalho) e de ponta a ponta. */
+.roxo-topo {
+  position: relative;
+  padding-bottom: 22px;
+  margin-bottom: 6px;
+}
+
+.roxo-topo::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -400px;
+  bottom: 0;
+  left: -100vw;
+  right: -100vw;
+  background: var(--roxo-topo);
+}
+
+.conteudo:has(.tela-roxa) .cabecalho-marca small,
+.conteudo:has(.tela-roxa) .cabecalho .botao-menu {
+  color: #fff;
+}
+
+.conteudo:has(.tela-roxa) .cabecalho-marca small + small {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.roxo-topo .carteira-linha h1 {
+  color: #fff;
+}
+
+.roxo-topo .seletor-mes {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.atalhos-topo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.atalho-topo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 104px;
+  padding: 16px;
+  border: 0;
+  border-radius: 20px;
+  background: #7a3bc0;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.atalho-topo.claro {
+  background: #fff;
+  color: #6a1fc1;
+}
+
+.atalho-topo small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+/* Saldo alinhado à esquerda, com a seta, e os "chips" embaixo. */
+.tela-roxa .carteira-saldo {
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 18px;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+}
+
+.saldo-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 19px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.saldo-titulo svg {
+  color: var(--texto-2);
+}
+
+.tela-roxa .carteira-saldo .valor-grande {
+  font-size: 34px;
+}
+
+.tela-roxa .carteira-saldo .valor-grande .valor-moeda {
+  font-size: 18px;
+}
+
+.tela-roxa .carteira-saldo .valor-grande sup {
+  font-size: 34px;
+}
+
+.saldo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.saldo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 8px;
+  border-radius: 99px;
+  background: #1f1f22;
+  font-size: 13px;
+  color: var(--texto-2);
+}
+
+.saldo-chip:not(:has(img)) {
+  padding-left: 14px;
+}
+
+.saldo-chip b {
+  color: var(--texto);
+}
+
+/* Botões redondos, soltos, numa fileira (sem o card por trás). */
+.tela-roxa .carteira-acoes {
+  margin-top: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.tela-roxa .carteira-acao {
+  gap: 10px;
+  font-size: 13px;
+  color: #e4e4e7;
+}
+
+.tela-roxa .carteira-acao > span {
+  width: 64px;
+  height: 64px;
+  background: #262629;
+}
+
+/* Seções separadas por uma linha fina, sem card. */
+.tela-roxa > .card-fatura,
+.tela-roxa > .carteira-gastos,
+.tela-roxa > .carteira-aviso {
+  margin: 26px -16px 0;
+  padding: 22px 16px 4px;
+  border: 0;
+  border-top: 8px solid #111113;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.tela-roxa > .card-fatura::before,
+.tela-roxa > .carteira-gastos::before {
+  display: none;
+}
+
+.tela-roxa .card-fatura-topo > span:first-child {
+  font-size: 19px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.tela-roxa .carteira-gastos-topo h2 {
+  font-size: 19px;
+}
+
+/* Barra de baixo: só os ícones, a aba aberta num círculo roxo. */
+.barra-principal {
+  width: auto;
+  left: 50%;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 99px;
+}
+
+.barra-principal a {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0;
+  gap: 0;
+  background: none;
+}
+
+.barra-principal a.ativo {
+  background: var(--vermelho);
+}
+
+.barra-principal a.ativo .barra-principal-icone {
+  color: #fff;
+}
+
+/* O cabeçalho (Minha rotina, menu) e o aviso do modo demonstração ficam por cima do roxo. */
+.conteudo:has(.tela-roxa) .cabecalho,
+.aviso-demo {
+  position: relative;
+  z-index: 2;
+}
+
+.tela-roxa .carteira-acao.principal > span {
+  box-shadow: none;
 }
