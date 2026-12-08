@@ -130,6 +130,14 @@ export interface Guardado {
 
 export type NovoGuardado = Omit<Guardado, 'id' | 'criado_em'>
 
+/** Meta da caixinha: juntar um valor até um mês (ex.: R$ 2.000 até 2027-07), com um nome opcional. */
+export interface MetaCaixinha {
+  nome: string
+  valor_centavos: number
+  /** Mês limite, AAAA-MM. */
+  prazo: string
+}
+
 export type StatusProjeto = 'a_fazer' | 'andamento' | 'entregue'
 
 /** Projeto da UNIVAP: nome, matéria, grupo, situação e a data de entrega. */
@@ -162,8 +170,8 @@ export interface Dados {
   limites?: Limite[]
   /** Opcional: antes do supabase/016_cofrinho.sql, vem vazio. */
   guardados?: Guardado[]
-  /** Quanto guardar por mês (null = sem meta). */
-  metaGuardar?: number | null
+  /** Meta da caixinha (null = sem meta). Opcional: antes do supabase/018_meta_caixinha.sql, vem vazia. */
+  metaCaixinha?: MetaCaixinha | null
   /** Compras futuras. Opcional: antes do supabase/016_cofrinho.sql, vem vazio. */
   desejos?: Desejo[]
   /** Projetos da UNIVAP. Opcional: antes do supabase/017_projetos_univap.sql, vem vazio. */

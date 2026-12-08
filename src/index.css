@@ -6698,3 +6698,30 @@ html[data-tela='pc'] .pagina-fechamento > .link-fixos {
   font: inherit;
   font-size: 14px;
 }
+
+/* Meta da caixinha */
+.meta-criar {
+  width: 100%;
+  border: 1px dashed rgba(255, 92, 112, 0.45);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.meta-texto {
+  display: block;
+  margin-top: 8px;
+  color: var(--texto-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.meta-texto b {
+  color: var(--texto);
+}
+
+.meta-texto.atrasada {
+  color: var(--ambar);
+}

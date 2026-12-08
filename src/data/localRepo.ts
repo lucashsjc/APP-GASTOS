@@ -105,8 +105,8 @@ export function criarRepoLocal(): Repo {
     async excluirGuardado(id) {
       alterar((d) => (d.guardados = (d.guardados ?? []).filter((g) => g.id !== id)))
     },
-    async salvarMetaGuardar(valorCentavos) {
-      alterar((d) => (d.metaGuardar = valorCentavos))
+    async salvarMetaCaixinha(meta) {
+      alterar((d) => (d.metaCaixinha = meta))
     },
 
     async criarDesejo(nome, valorCentavos) {

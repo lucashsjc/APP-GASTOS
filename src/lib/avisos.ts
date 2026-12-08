@@ -3,7 +3,8 @@
 
 import type { Aba, Dados } from '../data/types'
 import { depositosDoMes, recebidoDoMes } from './calculos'
-import { dataCurta, mesDe, somarMeses } from './datas'
+import { dataCurta, diaDe, diasNoMes, mesDe, somarMeses } from './datas'
+import { progressoMeta } from './caixinha'
 import { faturaDoMes } from './fatura'
 import { formatarReais } from './dinheiro'
 import { usoDosLimites } from './extras'
@@ -76,6 +77,22 @@ export function avisosDinheiro(dados: Dados, hoje: string): AvisoDinheiro[] {
       rota: '/nubank',
       grave: fatura.diasParaVencer <= 1,
     })
+  }
+
+  // Meta da caixinha: nos últimos 10 dias do mês, lembra quanto falta depositar neste mês.
+  const meta = dados.metaCaixinha
+  if (meta && diasNoMes(mes) - diaDe(hoje) < 10) {
+    const p = progressoMeta(dados, meta, hoje)
+    const faltaNoMes = p.porMes - Math.max(0, p.noMes)
+    if (!p.atingida && !p.atrasada && faltaNoMes > 0) {
+      avisos.push({
+        chave: 'meta-caixinha',
+        titulo: `Caixinha${meta.nome ? ` · ${meta.nome}` : ''}`,
+        texto: `Deposite ${formatarReais(faltaNoMes)} este mês para chegar na meta`,
+        rota: '/caixinha',
+        grave: false,
+      })
+    }
   }
 
   return avisos.sort((a, b) => Number(b.grave) - Number(a.grave))

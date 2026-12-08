@@ -1,4 +1,4 @@
-import type { Aba, Dados, Deposito, Gasto, NovaRecorrencia, NovoDeposito, NovoGasto, NovoGuardado, NovoProjetoUnivap, Recorrencia } from './types'
+import type { Aba, Dados, MetaCaixinha, Deposito, Gasto, NovaRecorrencia, NovoDeposito, NovoGasto, NovoGuardado, NovoProjetoUnivap, Recorrencia } from './types'
 import { criarRepoLocal } from './localRepo'
 import { criarRepoSupabase, supabaseConfigurado } from './supabaseRepo'
 
@@ -27,7 +27,7 @@ export interface Repo {
   /** Cofrinho: guardar ou retirar dinheiro, e a meta de quanto guardar por mês. */
   criarGuardado(dados: NovoGuardado): Promise<void>
   excluirGuardado(id: string): Promise<void>
-  salvarMetaGuardar(valorCentavos: number | null): Promise<void>
+  salvarMetaCaixinha(meta: MetaCaixinha | null): Promise<void>
 
   /** Compras futuras. */
   criarDesejo(nome: string, valorCentavos: number): Promise<void>

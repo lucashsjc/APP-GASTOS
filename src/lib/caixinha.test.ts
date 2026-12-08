@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Dados } from '../data/types'
 import { resumoNubank } from './calculos'
-import { planoDoDesejo, resumoCaixinha } from './caixinha'
+import { planoDoDesejo, progressoMeta, resumoCaixinha } from './caixinha'
 
 const dados: Dados = {
   recebidos: [{ id: 'r', aba: 'nubank', mes: '2026-11', valor_centavos: 200000 }],
@@ -35,5 +35,14 @@ describe('caixinha', () => {
     expect(planoDoDesejo(8000, 5000, 9000)).toEqual({ tipo: 'caixinha', sobra: 1000 })
     expect(planoDoDesejo(12000, 5000, 9000)).toEqual({ tipo: 'juntando' })
     expect(planoDoDesejo(20000, 5000, 9000)).toEqual({ tipo: 'falta', falta: 6000 })
+  })
+
+  it('meta: quanto falta e quanto depositar por mês até o prazo', () => {
+    // Na caixinha: R$ 700. Meta: R$ 2.000 até março de 2027; em dezembro de 2026 faltam 4 meses (dez a mar).
+    const p = progressoMeta(dados, { nome: 'Viagem', valor_centavos: 200000, prazo: '2027-03' }, '2026-12-10')
+    expect([p.falta, p.meses, p.porMes, p.atingida, p.atrasada]).toEqual([130000, 4, 32500, false, false])
+    expect(p.fracao).toBeCloseTo(0.35)
+    expect(progressoMeta(dados, { nome: '', valor_centavos: 50000, prazo: '2027-03' }, '2026-12-10').atingida).toBe(true)
+    expect(progressoMeta(dados, { nome: '', valor_centavos: 200000, prazo: '2026-11' }, '2026-12-10').atrasada).toBe(true)
   })
 })

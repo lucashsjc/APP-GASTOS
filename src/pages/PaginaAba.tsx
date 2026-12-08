@@ -31,7 +31,7 @@ import {
   type Certo,
 } from '../lib/calculos'
 import { dataCurta, dataNoMes, diaDe, mesDe, nomeDoMes, somarMeses } from '../lib/datas'
-import { resumoCaixinha } from '../lib/caixinha'
+import { progressoMeta, resumoCaixinha } from '../lib/caixinha'
 import { faturaDoMes, itensDaFatura } from '../lib/fatura'
 import { formatarReais } from '../lib/dinheiro'
 
@@ -571,7 +571,7 @@ function CardFatura() {
 
 /** Um card em destaque: a caixinha no Nubank, ou o lembrete do recebido / depósito que falta. */
 function AvisoCarteira({ aba, aoDepositar, aoEditarRecebido }: { aba: Aba; aoDepositar: () => void; aoEditarRecebido: () => void }) {
-  const { dados, mes } = useEstado()
+  const { dados, hoje, mes } = useEstado()
   if (aba === 'nubank') {
     if (recebidoDoMes(dados, mes) <= 0) {
       return (
@@ -587,6 +587,8 @@ function AvisoCarteira({ aba, aoDepositar, aoEditarRecebido }: { aba: Aba; aoDep
       )
     }
     const cofre = resumoCaixinha(dados)
+    const meta = dados.metaCaixinha
+    const p = meta ? progressoMeta(dados, meta, hoje) : null
     return (
       <Link to="/caixinha" className="carteira-aviso">
         <span className="carteira-aviso-icone">
@@ -594,7 +596,13 @@ function AvisoCarteira({ aba, aoDepositar, aoEditarRecebido }: { aba: Aba; aoDep
         </span>
         <span>
           <strong>{formatarReais(cofre.total)} na caixinha</strong>
-          <small>Guardado à parte. Toque para depositar ou retirar.</small>
+          <small>
+            {meta && p
+              ? p.atingida
+                ? `Meta de ${formatarReais(meta.valor_centavos)} alcançada`
+                : `Meta${meta.nome ? ` ${meta.nome}` : ''}: ${Math.round(p.fracao * 100)}% de ${formatarReais(meta.valor_centavos)}`
+              : 'Guardado à parte. Toque para depositar ou retirar.'}
+          </small>
         </span>
       </Link>
     )

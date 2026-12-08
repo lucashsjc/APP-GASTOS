@@ -169,7 +169,7 @@ export function dadosDeExemplo(hoje: string): Dados {
     guardados: [
       { id: id(), mes: somarMeses(inicio, 0), valor_centavos: 25000, tipo: 'guardar' as const, descricao: 'Caixinha' },
     ],
-    metaGuardar: 20000,
+    metaCaixinha: { nome: 'Viagem', valor_centavos: 200000, prazo: '2027-07' },
     projetos: [
       { id: id(), nome: 'Sistema de biblioteca', materia: 'Programação Web', grupo: 'Lucas, Ana, Pedro', status: 'andamento' as const, entrega: dataNoMes(somarMeses(atual, 1), 5), observacao: 'Front em React, eu fico com o login' },
       { id: id(), nome: 'Relatório de laboratório', materia: 'Física I', grupo: 'Lucas, João', status: 'a_fazer' as const, entrega: dataNoMes(atual, 28), observacao: '' },

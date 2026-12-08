@@ -38,7 +38,6 @@ function dados(): Dados {
       { id: 'l2', aba: 'nubank', categoria: 'Transporte', valor_centavos: 100000 },
     ],
     guardados: [{ id: 'g', mes: '2026-11', valor_centavos: 5000, tipo: 'guardar', descricao: '' }],
-    metaGuardar: 20000,
   }
 }
 
@@ -62,8 +61,15 @@ describe('avisos de dinheiro', () => {
     )
   })
 
+  it('meta da caixinha: nos últimos 10 dias, lembra quanto depositar no mês', () => {
+    const d: Dados = { ...dados(), metaCaixinha: { nome: 'Viagem', valor_centavos: 105000, prazo: '2026-12' } }
+    // Na caixinha: R$ 50 (guardados do exemplo). Faltam R$ 1.000 em 2 meses: R$ 500 por mês, R$ 450 neste.
+    expect(avisosDinheiro(d, '2026-11-10').some((a) => a.chave === 'meta-caixinha')).toBe(false)
+    expect(avisosDinheiro(d, '2026-11-25').find((a) => a.chave === 'meta-caixinha')?.texto).toContain('R$ 450,00')
+  })
+
   it('sem nada para avisar, lista vazia', () => {
-    const d: Dados = { ...dados(), gastos: [], limites: [], metaGuardar: null }
+    const d: Dados = { ...dados(), gastos: [], limites: [] }
     expect(avisosDinheiro(d, '2026-11-10')).toEqual([])
   })
 })

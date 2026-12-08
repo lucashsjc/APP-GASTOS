@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Repo } from './repo'
-import type { Deposito, Desejo, Gasto, Guardado, Limite, ProjetoUnivap, Recebido, Recorrencia } from './types'
+import type { Deposito, Desejo, Gasto, Guardado, Limite, MetaCaixinha, ProjetoUnivap, Recebido, Recorrencia } from './types'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const chave = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -167,19 +167,24 @@ export function criarRepoSupabase(): Repo {
   }
 
   /** Cofrinho. Antes do 016_cofrinho.sql as tabelas não existem: vem vazio. */
-  async function lerCofrinho(): Promise<{ guardados: Guardado[]; meta: number | null; desejos: Desejo[] }> {
+  async function lerCofrinho(): Promise<{ guardados: Guardado[]; meta: MetaCaixinha | null; desejos: Desejo[] }> {
     const [g, m, w] = await Promise.all([
       db.from('guardados').select('id, mes, valor_centavos, tipo, descricao, criado_em').order('criado_em'),
-      db.from('cofrinho').select('meta_mensal').maybeSingle(),
+      db.from('cofrinho').select('meta_nome, meta_valor, meta_prazo').maybeSingle(),
       db.from('desejos').select('id, nome, valor_centavos').order('criado_em'),
     ])
     if (g.error && tabelaFalta(g.error)) return { guardados: [], meta: null, desejos: [] }
     erro(g.error)
-    if (m.error && !tabelaFalta(m.error)) erro(m.error)
+    // Antes do 018_meta_caixinha.sql as colunas não existem (42703): segue sem meta.
+    if (m.error && !tabelaFalta(m.error) && m.error.code !== '42703') erro(m.error)
+    const linha = m.error ? null : (m.data as { meta_nome: string; meta_valor: number | null; meta_prazo: string | null } | null)
     if (w.error && !tabelaFalta(w.error)) erro(w.error)
     return {
       guardados: (g.data ?? []) as Guardado[],
-      meta: (m.data as { meta_mensal: number | null } | null)?.meta_mensal ?? null,
+      meta:
+        linha?.meta_valor && linha.meta_prazo
+          ? { nome: linha.meta_nome ?? '', valor_centavos: linha.meta_valor, prazo: linha.meta_prazo }
+          : null,
       desejos: (w.data ?? []) as Desejo[],
     }
   }
@@ -234,7 +239,7 @@ export function criarRepoSupabase(): Repo {
         depositos: depositos.map((d) => ({ ...d, mes_conta: d.mes_conta ?? null, carteira: d.carteira ?? null })),
         limites,
         guardados: cofrinho.guardados,
-        metaGuardar: cofrinho.meta,
+        metaCaixinha: cofrinho.meta,
         desejos: cofrinho.desejos,
         projetos,
       }
@@ -306,8 +311,16 @@ export function criarRepoSupabase(): Repo {
       const { error } = await db.from('guardados').delete().eq('id', id)
       erroDoCofrinho(error)
     },
-    async salvarMetaGuardar(valorCentavos) {
-      const { error } = await db.from('cofrinho').upsert({ meta_mensal: valorCentavos }, { onConflict: 'user_id' })
+    async salvarMetaCaixinha(meta) {
+      const { error } = await db
+        .from('cofrinho')
+        .upsert(
+          { meta_nome: meta?.nome ?? '', meta_valor: meta?.valor_centavos ?? null, meta_prazo: meta?.prazo ?? null },
+          { onConflict: 'user_id' },
+        )
+      if (error?.code === '42703' || error?.code === 'PGRST204') {
+        throw new Error('Para usar a meta da caixinha, rode o supabase/018_meta_caixinha.sql no Supabase (e feche e abra o app).')
+      }
       erroDoCofrinho(error)
     },
 

@@ -7,8 +7,8 @@ import { Valor } from '../componentes/Valor'
 import { repo } from '../data/repo'
 import type { Guardado } from '../data/types'
 import { useEstado } from '../estado'
-import { resumoCaixinha } from '../lib/caixinha'
-import { dataCurta, mesDe, tituloDoMes } from '../lib/datas'
+import { progressoMeta, resumoCaixinha } from '../lib/caixinha'
+import { dataCurta, mesDe, nomeDoMes, somarMeses, tituloDoMes } from '../lib/datas'
 import { formatarReais, lerReais } from '../lib/dinheiro'
 
 /** De onde costuma vir o dinheiro (sugestões para a descrição do depósito). */
@@ -21,7 +21,7 @@ const ORIGENS = ['Sobra do mês', 'Salário', 'Presente', 'Venda', 'Pix recebido
 export default function Caixinha() {
   const { dados, hoje, executar } = useEstado()
   const navegar = useNavigate()
-  const [folha, setFolha] = useState<'guardar' | 'retirar' | null>(null)
+  const [folha, setFolha] = useState<'guardar' | 'retirar' | 'meta' | null>(null)
   const r = resumoCaixinha(dados)
   const atual = mesDe(hoje)
 
@@ -54,6 +54,8 @@ export default function Caixinha() {
           </button>
         </div>
       </section>
+
+      <CardMeta aoEditar={() => setFolha('meta')} />
 
       <Link to="/compras-futuras" className="card link-fixos">
         <span>
@@ -95,7 +97,8 @@ export default function Caixinha() {
         </section>
       )}
 
-      {folha && <FolhaCaixinha tipo={folha} aoFechar={() => setFolha(null)} />}
+      {folha === 'meta' && <FolhaMeta aoFechar={() => setFolha(null)} />}
+      {(folha === 'guardar' || folha === 'retirar') && <FolhaCaixinha tipo={folha} aoFechar={() => setFolha(null)} />}
     </div>
   )
 }
@@ -185,6 +188,126 @@ function FolhaCaixinha({ tipo, aoFechar }: { tipo: 'guardar' | 'retirar'; aoFech
         <button type="submit" className="botao-principal botao-nubank" disabled={salvando}>
           {salvando ? 'Salvando…' : deposito ? 'Depositar' : 'Retirar'}
         </button>
+      </form>
+    </Folha>
+  )
+}
+
+/** A meta da caixinha: barra de progresso, quanto falta e quanto depositar por mês até o prazo. */
+function CardMeta({ aoEditar }: { aoEditar: () => void }) {
+  const { dados, hoje } = useEstado()
+  const meta = dados.metaCaixinha
+  if (!meta) {
+    return (
+      <button type="button" className="card link-fixos meta-criar" onClick={aoEditar}>
+        <span>
+          <strong>Criar uma meta</strong>
+          <small>Ex.: juntar R$ 2.000 até julho. O app mostra quanto depositar por mês.</small>
+        </span>
+        <IconeProximo tamanho={18} />
+      </button>
+    )
+  }
+  const p = progressoMeta(dados, meta, hoje)
+  const total = resumoCaixinha(dados).total
+  return (
+    <section className="card cofrinho-meta">
+      <div className="limites-topo">
+        <h2>{meta.nome ? `Meta: ${meta.nome}` : 'Meta da caixinha'}</h2>
+        <button type="button" className="botao-texto" onClick={aoEditar}>
+          Mudar
+        </button>
+      </div>
+      <div className="limite-linha">
+        <span>Até {tituloDoMes(meta.prazo, mesDe(hoje)).toLowerCase()}</span>
+        <span className="limite-valores">
+          <b>{formatarReais(Math.max(0, total))}</b> de {formatarReais(meta.valor_centavos)}
+        </span>
+      </div>
+      <div className={`limite-barra ${p.atingida ? 'completa' : ''}`} aria-hidden="true">
+        <span style={{ width: `${p.fracao * 100}%` }} />
+      </div>
+      {p.atingida ? (
+        <small className="cofrinho-ok">Meta alcançada 🎉</small>
+      ) : p.atrasada ? (
+        <small className="meta-texto atrasada">
+          O prazo passou e faltam {formatarReais(p.falta)}. Toque em Mudar para escolher um novo prazo.
+        </small>
+      ) : (
+        <small className="meta-texto">
+          Faltam <b>{formatarReais(p.falta)}</b>: deposite <b>{formatarReais(p.porMes)}</b> por mês
+          {p.meses === 1 ? ' (só este mês)' : ` nos próximos ${p.meses} meses`}.
+          {p.noMes > 0 && ` Este mês já foram ${formatarReais(p.noMes)}.`}
+        </small>
+      )}
+    </section>
+  )
+}
+
+function FolhaMeta({ aoFechar }: { aoFechar: () => void }) {
+  const { dados, hoje, executar, avisar } = useEstado()
+  const atual = mesDe(hoje)
+  const meta = dados.metaCaixinha
+  const [nome, setNome] = useState(meta?.nome ?? '')
+  const [texto, setTexto] = useState(meta ? formatarReais(meta.valor_centavos).replace('R$', '').trim() : '')
+  const [prazo, setPrazo] = useState(meta?.prazo && meta.prazo >= atual ? meta.prazo : somarMeses(atual, 6))
+  const [erro, setErro] = useState<string | null>(null)
+  const meses = Array.from({ length: 37 }, (_, i) => somarMeses(atual, i))
+
+  const salvar = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const valor = lerReais(texto)
+    if (!valor || valor <= 0) return setErro('Digite quanto quer juntar.')
+    if (await executar(() => repo.salvarMetaCaixinha({ nome: nome.trim(), valor_centavos: valor, prazo }))) {
+      avisar(`Meta: ${formatarReais(valor)} até ${nomeDoMes(prazo)}.`)
+      aoFechar()
+    }
+  }
+
+  const tirar = async () => {
+    if (await executar(() => repo.salvarMetaCaixinha(null))) aoFechar()
+  }
+
+  return (
+    <Folha titulo={meta ? 'Mudar a meta' : 'Meta da caixinha'} aoFechar={aoFechar}>
+      <form className="form-gasto" onSubmit={salvar} noValidate>
+        <label className="campo-valor">
+          <span>Quanto quer juntar</span>
+          <div>
+            <span className="campo-valor-moeda">R$</span>
+            <input
+              inputMode="decimal"
+              placeholder="0,00"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value.replace(/[^\d.,]/g, ''))}
+              autoFocus={!meta}
+              aria-label="Valor da meta"
+            />
+          </div>
+        </label>
+        <label className="campo">
+          <span>Até quando</span>
+          <select value={prazo} onChange={(e) => setPrazo(e.target.value)}>
+            {meses.map((m) => (
+              <option key={m} value={m}>
+                {tituloDoMes(m)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
+          <span>Para quê (opcional)</span>
+          <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: viagem, reserva, PS5" />
+        </label>
+        {erro && <p className="erro">{erro}</p>}
+        <button type="submit" className="botao-principal botao-nubank">
+          Salvar meta
+        </button>
+        {meta && (
+          <button type="button" className="botao-texto botao-apagar-falta" onClick={tirar}>
+            Tirar a meta
+          </button>
+        )}
       </form>
     </Folha>
   )
