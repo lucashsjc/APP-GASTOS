@@ -16,10 +16,10 @@ import {
   planejarEdicaoRecorrencia,
 } from '../lib/calculos'
 import { CATEGORIAS, sugerirCategoria } from '../lib/categorias'
-import { dataCurta, dataNoMes, diaDe, diasNoMes, horaSP, mesDe, nomeDoMes, somarMeses, tituloDoMes } from '../lib/datas'
+import { dataCurta, dataNoMes, diaDe, horaSP, mesDe, nomeDoMes, somarMeses, tituloDoMes } from '../lib/datas'
 import { formatarReais, lerReais } from '../lib/dinheiro'
 import { Folha } from './Folha'
-import { IconeCarteira, IconeCategoria, IconeCheck } from './icones'
+import { IconeCalendario, IconeCarteira, IconeCategoria, IconeCheck } from './icones'
 
 export type ModoGasto =
   /** `sugestao`: valor e parcelas do "Posso comprar?", ou o nome de uma compra futura. */
@@ -148,38 +148,24 @@ export function FolhaGasto({ modo, aoFechar, aoSalvar }: { modo: ModoGasto; aoFe
   const valor = lerReais(valorTexto)
   const sugestoes = useMemo(() => descricoesMaisUsadas(dados, aba), [dados, aba])
   const sugestoesObs = useMemo(() => observacoesMaisUsadas(dados), [dados])
-  const repetidos = useMemo(() => (rapido ? gastosRepetidos(dados, aba, hoje) : []), [rapido, dados, aba, hoje])
-
-  /** Um toque num gasto repetido: salva igual à última vez, com a data e a hora de agora. */
-  const salvarRepetido = async (r: (typeof repetidos)[number]) => {
-    if (salvando) return
-    setSalvando(true)
-    const ok = await executar(() =>
-      repo.criarGastos([
-        {
-          aba,
-          forma: aba === 'nubank' ? (r.forma ?? 'credito') : null,
-          descricao: r.descricao,
-          categoria: r.categoria,
-          valor_centavos: r.valor_centavos,
-          data: hoje,
-          hora: horaSP(),
-          carteira: aba === 'caju' ? r.carteira : null,
-          tipo: 'unico',
-          recorrencia_id: null,
-          grupo_id: null,
-          parcela_numero: null,
-          parcela_total: null,
-          caiu_manual: null,
-        },
-      ]),
-    )
-    setSalvando(false)
-    if (!ok) return
-    avisar(`${r.descricao} · ${formatarReais(r.valor_centavos)} salvo.`)
-    aoSalvar?.()
-    aoFechar()
+  const repetidos = useMemo(() => (rapido ? gastosRepetidos(dados, aba, hoje, 6) : []), [rapido, dados, aba, hoje])
+  // Recentes: os nomes mais usados, com o valor de sempre quando ele se repete. Tocar preenche (não salva).
+  const recentes = useMemo(() => {
+    const lista: { descricao: string; valor_centavos: number | null }[] = repetidos.map((r) => ({
+      descricao: r.descricao,
+      valor_centavos: r.valor_centavos,
+    }))
+    for (const s of sugestoes) if (!lista.some((r) => r.descricao.toLowerCase() === s.toLowerCase())) lista.push({ descricao: s, valor_centavos: null })
+    return lista.slice(0, 6)
+  }, [repetidos, sugestoes])
+  const [aberto, setAberto] = useState<'categoria' | 'mes' | null>(null)
+  const categoriaFinal = categoria || (descricao.trim() ? sugerirCategoria(descricao) : 'Outros')
+  const carteiraAtual = carteira ?? carteiraDe({ categoria: categoriaFinal })
+  const escolherRecente = (r: { descricao: string; valor_centavos: number | null }) => {
+    mudarDescricao(r.descricao)
+    if (r.valor_centavos !== null) setValorTexto(reaisDigitados(r.valor_centavos))
   }
+
   const [observacao, setObservacao] = useState(inicial.observacao)
   const [separado, setSeparado] = useState(inicial.separado)
   const [dinheiroAParte, setDinheiroAParte] = useState(inicial.dinheiroAParte)
@@ -193,9 +179,6 @@ export function FolhaGasto({ modo, aoFechar, aoSalvar }: { modo: ModoGasto; aoFe
   // "Outro mês": qualquer mês de um ano antes até um ano depois da data da compra.
   const todosOsMeses = mesDaData ? Array.from({ length: 25 }, (_, i) => somarMeses(mesDaData, i - 12)) : []
   const mesFinal = podeMudarMes && mesConta && mesConta !== mesDaData ? mesConta : null
-  // No registro rápido, o "Descontar no mês" aparece sozinho nos últimos 7 dias do mês (quando a compra
-  // costuma já entrar na fatura ou no Caju do mês seguinte).
-  const fimDoMes = mesDaData !== null && diaDe(data) > diasNoMes(mesDaData) - 7
 
   /** Ao escrever a descrição, sugere a categoria e a forma usadas da última vez. */
   const mudarDescricao = (texto: string) => {
@@ -369,26 +352,6 @@ export function FolhaGasto({ modo, aoFechar, aoSalvar }: { modo: ModoGasto; aoFe
   return (
     <Folha titulo={titulo} aoFechar={aoFechar}>
       <form className="form-gasto" onSubmit={salvar} noValidate>
-        {repetidos.length > 0 && !completo && (
-          <div className="repetidos">
-            <small>Repetir com um toque</small>
-            <div className="repetidos-lista">
-              {repetidos.map((r) => (
-                <button
-                  key={`${r.descricao}-${r.valor_centavos}`}
-                  type="button"
-                  className="repetido"
-                  disabled={salvando}
-                  onClick={() => salvarRepetido(r)}
-                  title={`Salvar ${r.descricao} de ${formatarReais(r.valor_centavos)} agora`}
-                >
-                  <strong>{r.descricao}</strong>
-                  <span>{formatarReais(r.valor_centavos)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
         <label className="campo-valor">
           <span>{tipo === 'parcelado' ? 'Total da compra' : 'Valor'}</span>
           <div>
@@ -423,7 +386,7 @@ export function FolhaGasto({ modo, aoFechar, aoSalvar }: { modo: ModoGasto; aoFe
         )}
 
         <label className="campo">
-          <span>Descrição</span>
+          <span>{completo ? 'Descrição' : 'O que você comprou?'}</span>
           <input
             value={descricao}
             onChange={(e) => mudarDescricao(e.target.value)}
@@ -432,36 +395,93 @@ export function FolhaGasto({ modo, aoFechar, aoSalvar }: { modo: ModoGasto; aoFe
             enterKeyHint="done"
           />
         </label>
-        {!editando && sugestoes.length > 0 && (
-          <div className="chips" aria-label="Sugestões de descrição">
-            {sugestoes.map((s) => (
+        {!editando && recentes.length > 0 && (
+          <div className="chips chips-recentes" aria-label="Recentes">
+            {recentes.map((r) => (
               <button
-                key={s}
+                key={r.descricao}
                 type="button"
-                className={`chip${descricao === s ? ' ativo' : ''}`}
-                onClick={() => mudarDescricao(s)}
+                className={`chip${descricao === r.descricao ? ' ativo' : ''}`}
+                onClick={() => escolherRecente(r)}
               >
-                {s}
+                {r.descricao}
+                {r.valor_centavos !== null && <small>{formatarReais(r.valor_centavos)}</small>}
               </button>
             ))}
           </div>
         )}
 
-        {!completo && (fimDoMes || aba === 'caju') && seletorDoMes}
-
         {!completo && (
-          <button type="button" className="mais-opcoes" onClick={() => setCompleto(true)}>
-            <span>
-              {[
-                categoria || sugerirCategoria(descricao) || 'Categoria automática',
-                aba === 'nubank' ? (forma === 'debito' ? 'Débito' : 'Crédito') : null,
-                data === hoje ? `Hoje${hora ? ` ${hora}` : ''}` : dataCurta(data),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-            <b>Mais opções</b>
-          </button>
+          <>
+            <div className="ajustes-rapidos" aria-label="Ajustes">
+              <button
+                type="button"
+                className={`ajuste${aberto === 'categoria' ? ' ativo' : ''}`}
+                onClick={() => setAberto(aberto === 'categoria' ? null : 'categoria')}
+              >
+                <IconeCategoria nome={categoriaFinal} tamanho={15} />
+                {categoriaFinal}
+              </button>
+              {aba === 'nubank' ? (
+                <button
+                  type="button"
+                  className="ajuste"
+                  onClick={() => {
+                    setForma(forma === 'debito' ? 'credito' : 'debito')
+                    setFormaEscolhida(true)
+                  }}
+                  title="Tocar troca entre crédito e débito"
+                >
+                  {forma === 'debito' ? 'Débito' : 'Crédito'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="ajuste"
+                  onClick={() => setCarteira(carteiraAtual === 'refeicao' ? 'mobilidade' : 'refeicao')}
+                  title="Tocar troca entre Refeição e Mobilidade"
+                >
+                  {CARTEIRAS.find((c) => c.id === carteiraAtual)!.nome}
+                </button>
+              )}
+              {podeMudarMes && mesDaData && (
+                <button
+                  type="button"
+                  className={`ajuste${aberto === 'mes' ? ' ativo' : ''}${mesFinal ? ' destaque' : ''}`}
+                  onClick={() => setAberto(aberto === 'mes' ? null : 'mes')}
+                >
+                  <IconeCalendario tamanho={15} />
+                  {tituloDoMes(mesFinal ?? mesDaData, mesAtual)}
+                </button>
+              )}
+              <button type="button" className="ajuste ajuste-mais" onClick={() => setCompleto(true)} aria-label="Mais opções" title="Mais opções">
+                •••
+              </button>
+            </div>
+            {aberto === 'categoria' && (
+              <div className="chips chips-categorias ajuste-painel">
+                {CATEGORIAS.map((c) => (
+                  <button
+                    key={c.nome}
+                    type="button"
+                    className={`chip chip-categoria${categoriaFinal === c.nome ? ' ativo' : ''}`}
+                    onClick={() => {
+                      setCategoria(c.nome)
+                      setCategoriaEscolhida(true)
+                      setAberto(null)
+                    }}
+                  >
+                    <IconeCategoria nome={c.nome} tamanho={14} />
+                    {c.nome}
+                  </button>
+                ))}
+              </div>
+            )}
+            {aberto === 'mes' && <div className="ajuste-painel">{seletorDoMes}</div>}
+            <p className="ajustes-dica">
+              {data === hoje ? `Hoje${hora ? `, ${hora}` : ''}` : dataCurta(data)} · toque num botão para mudar
+            </p>
+          </>
         )}
 
         {completo && (

@@ -6725,3 +6725,92 @@ html[data-tela='pc'] .pagina-fechamento > .link-fixos {
 .meta-texto.atrasada {
   color: var(--ambar);
 }
+
+/* ---------- Registro rápido mais simples ---------- */
+
+.chips-recentes .chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.chips-recentes .chip small {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.ajustes-rapidos {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* Os botões cabem numa linha: o da categoria encolhe com reticências se o nome for longo. */
+.ajustes-rapidos .ajuste {
+  flex: none;
+}
+
+.ajustes-rapidos .ajuste:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ajustes-rapidos .ajuste-mais {
+  padding: 8px 10px;
+  letter-spacing: -0.1em;
+}
+
+.ajuste {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 11px;
+  border: 1px solid var(--borda);
+  border-radius: 99px;
+  background: #141416;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ajuste.ativo {
+  border-color: var(--vermelho);
+}
+
+.ajuste.destaque {
+  border-color: var(--ambar);
+  color: var(--ambar);
+}
+
+.ajuste-mais {
+  color: var(--vermelho);
+  border-style: dashed;
+}
+
+.ajuste-painel {
+  margin-top: 2px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #141416;
+}
+
+.ajuste-painel .campo {
+  margin: 0;
+}
+
+.ajustes-dica {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-2);
+}
+
+.ajuste svg {
+  flex: none;
+}
