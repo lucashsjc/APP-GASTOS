@@ -1,5 +1,5 @@
-// PDF do extrato do mês, nas cores do app: fundo preto com o brilho vinho no topo, cards grafite e o
-// vermelho de destaque. Feito no próprio navegador com a biblioteca jsPDF, carregada só quando o
+// PDF do extrato do mês, nas cores do app: fundo preto com o brilho roxo no topo, cards grafite e o
+// roxo de destaque. Feito no próprio navegador com a biblioteca jsPDF, carregada só quando o
 // botão é tocado.
 
 import type { jsPDF as JsPDF } from 'jspdf'
@@ -12,8 +12,8 @@ const COR = {
   fundo: [10, 10, 11],
   card: [20, 20, 22],
   borda: [38, 38, 42],
-  vinho: [122, 22, 40],
-  vermelho: [236, 58, 82],
+  brilho: [90, 30, 150],
+  roxo: [148, 64, 230],
   amarelo: [255, 194, 71],
   branco: [245, 245, 247],
   suave: [146, 146, 156],
@@ -71,12 +71,12 @@ export async function gerarPdfExtrato(
     return s + '…'
   }
 
-  /** Fundo preto da página; na primeira, o brilho vinho do app (círculos sobrepostos e transparentes). */
+  /** Fundo preto da página; na primeira, o brilho roxo do app (círculos sobrepostos e transparentes). */
   const fundo = (comBrilho: boolean) => {
     preencher(COR.fundo)
     doc.rect(0, 0, L, A, 'F')
     if (!comBrilho) return
-    preencher(COR.vinho)
+    preencher(COR.brilho)
     for (let i = 0; i < 28; i++) {
       doc.setGState(new GState({ opacity: 0.04 }))
       doc.ellipse(L / 2, -10, 150 - i * 4.6, 95 - i * 3.2, 'F')
@@ -86,11 +86,11 @@ export async function gerarPdfExtrato(
 
   // ---------- Topo ----------
   fundo(true)
-  preencher(COR.vermelho)
+  preencher(COR.roxo)
   doc.roundedRect(M, 16, 5.5, 5.5, 1.5, 1.5, 'F')
   preencher(COR.branco)
   doc.roundedRect(M + 2.5, 18.5, 5.5, 5.5, 1.5, 1.5, 'F')
-  texto('MINHA ROTINA', M + 11, 19.6, { tam: 7.5, negrito: true, c: COR.vermelho })
+  texto('MINHA ROTINA', M + 11, 19.6, { tam: 7.5, negrito: true, c: COR.roxo })
   texto(opcoes.usuario.toUpperCase(), M + 11, 23.6, { tam: 7, c: COR.suave })
   texto(`${nomeMes.charAt(0).toUpperCase()}${nomeMes.slice(1)} ${ano}`, L - M, 22, { tam: 9, negrito: true, c: COR.suave, alinhar: 'right' })
 
@@ -104,7 +104,7 @@ export async function gerarPdfExtrato(
   texto('R$', x, 62, { tam: 13, negrito: true, c: COR.apagado })
   x += wRs + 1.5
   texto(inteiro, x, 62, { tam: 34, negrito: true })
-  texto(`,${centavos}`, x + wInt, 62, { tam: 34, negrito: true, c: COR.apagado })
+  texto(`,${centavos}`, x + wInt, 62, { tam: 34, negrito: true })
   const dias = new Set(e.linhas.filter((l) => !l.foraDoTotal).map((l) => l.data)).size
   texto(`${e.quantidade} ${e.quantidade === 1 ? 'gasto' : 'gastos'} em ${dias} ${dias === 1 ? 'dia' : 'dias'}`, L / 2, 70, {
     tam: 9,
@@ -127,7 +127,7 @@ export async function gerarPdfExtrato(
       texto(cortar(c.categoria, 40, 9), M + 7, yc + 1.2, { tam: 9, c: COR.suave })
       preencher(COR.borda)
       doc.roundedRect(xBarra, yc - 0.8, lBarra, 1.6, 0.8, 0.8, 'F')
-      preencher(COR.vermelho)
+      preencher(COR.roxo)
       doc.roundedRect(xBarra, yc - 0.8, Math.max(1.6, (c.total / cats[0].total) * lBarra), 1.6, 0.8, 0.8, 'F')
       texto(reais(c.total), L - M - 7, yc + 1.2, { tam: 9, negrito: true, alinhar: 'right' })
       yc += 9
@@ -187,7 +187,7 @@ export async function gerarPdfExtrato(
     preencher(COR.card)
     doc.roundedRect(M, y, L - 2 * M, e.foraDoTotal > 0 ? 18 : 13, 4, 4, 'F')
     texto(`Total de ${nomeMes}`, M + 7, y + 8.4, { tam: 10, negrito: true })
-    texto(reais(e.total), L - M - 7, y + 8.4, { tam: 11, negrito: true, c: COR.vermelho, alinhar: 'right' })
+    texto(reais(e.total), L - M - 7, y + 8.4, { tam: 11, negrito: true, alinhar: 'right' })
     if (e.foraDoTotal > 0) texto(`À parte, fora do total: ${reais(e.foraDoTotal)}`, M + 7, y + 14, { tam: 8, c: COR.suave })
   }
 
