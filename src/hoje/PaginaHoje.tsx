@@ -1,239 +1,176 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { IconeProximo, Logo } from '../componentes/icones'
+import { IconeCaixinha, IconeProximo, Logo } from '../componentes/icones'
 import { BotaoMenu } from '../componentes/MenuLateral'
 import { useEstado } from '../estado'
 import { useFaculdade } from '../faculdade/estado'
-import { aulasDoDia, formatarNota, prazoAtividade, provasProximas } from '../faculdade/regras'
+import { formatarNota, prazoAtividade, provasProximas } from '../faculdade/regras'
 import { repoFaculdade } from '../faculdade/repo'
 import { modoDemonstracao } from '../data/repo'
 import { avisosDinheiro } from '../lib/avisos'
 import { lerUltimoBackup, precisaBackup } from '../lib/backup'
+import { resumoCaixinha } from '../lib/caixinha'
 import { cardCaju, resumoNubank } from '../lib/calculos'
 import { dataCurta, mesDe } from '../lib/datas'
-import { formatarReais, partesDoValor } from '../lib/dinheiro'
-import { Carrossel, type Slide } from './Carrossel'
+import { formatarReais } from '../lib/dinheiro'
 import { alertasFaculdade, atividadesUrgentes, dataPorExtenso, saudacao } from './resumo'
 
-/** Tela inicial: o resumo do dia (dinheiro, o que vai cair e a faculdade). */
+/** Quantos avisos aparecem antes do "Ver todos". */
+const AVISOS_VISIVEIS = 3
+
+/**
+ * Tela inicial, simples: o dinheiro em três linhas, os próximos compromissos da faculdade e os avisos
+ * mais importantes.
+ */
 export default function PaginaHoje() {
   const { dados, hoje } = useEstado()
   const faculdade = useFaculdade()
+  const [todosAvisos, setTodosAvisos] = useState(false)
   const nubank = resumoNubank(dados, mesDe(hoje), hoje)
-  const livre = nubank.livre
   const caju = cardCaju(dados, mesDe(hoje), hoje)
-  const atividades = atividadesUrgentes(faculdade.dados.atividades, hoje)
-  const aulas = aulasDoDia(faculdade.dados.aulas, hoje)
+  const caixinha = resumoCaixinha(dados).total
   const provas = provasProximas(faculdade.dados, hoje)
-  // O aviso de nota não se repete quando a prova da matéria já aparece na lista.
+  const atividades = atividadesUrgentes(faculdade.dados.atividades, hoje)
   const comProva = new Set(provas.filter((p) => p.precisa !== null).map((p) => p.disciplina?.id))
-  const avisos = avisosDinheiro(dados, hoje)
-  // Lembrete de backup (uma vez por mês), depois dos avisos de dinheiro.
-  if (!modoDemonstracao && precisaBackup(lerUltimoBackup(), hoje)) {
-    avisos.push({ chave: 'backup', titulo: 'Backup', texto: 'Baixe a cópia de segurança do mês (leva um segundo)', rota: '/ajustes', grave: false })
-  }
-  const alertas = alertasFaculdade(faculdade.dados).filter((a) => !(a.tipo === 'nota' && comProva.has(a.disciplina.id)))
 
-  // Os cards do carrossel: a próxima prova (se tiver), o livre do Nubank, o saldo do Caju e as aulas de hoje.
-  const valor = (centavos: number) => {
-    const p = partesDoValor(centavos)
-    return (
-      <>
-        {p.sinal}R$ {p.inteiro}
-        <small>,{p.centavos}</small>
-      </>
-    )
-  }
-  const gasto = nubank.certos.total + nubank.outros
-  const prova = provas[0]
-  const slides: Slide[] = [
-    ...(prova
-      ? [
-          {
-            chave: 'prova',
-            para: '/faculdade/calendario',
-            etiqueta: `Próxima prova · ${prova.dias === 0 ? 'hoje' : prova.dias === 1 ? 'amanhã' : `em ${prova.dias} dias`}`,
-            numero: prova.precisa !== null ? formatarNota(prova.precisa) : dataCurta(prova.nota.data!),
-            titulo:
-              prova.precisa !== null
-                ? `${prova.nota.descricao} de ${prova.disciplina?.nome ?? ''}: é o que você precisa para passar`
-                : `${prova.nota.descricao} de ${prova.disciplina?.nome ?? ''}`,
-            detalhe: dataPorExtenso(prova.nota.data!),
-          },
-        ]
-      : []),
-    {
-      chave: 'nubank',
-      para: '/nubank',
-      etiqueta: (
-        <>
-          <Logo aba="nubank" tamanho={18} /> Nubank · livre no mês
-        </>
-      ),
-      numero: valor(livre),
-      negativo: livre < 0,
-      titulo: livre < 0 ? 'Passou do que recebeu neste mês' : 'Livre para gastar até o fim do mês',
-      detalhe: `Gasto ${formatarReais(gasto)}${nubank.recebido > 0 ? ` · ${Math.round((gasto / nubank.recebido) * 100)}% do recebido` : ''}`,
-    },
-    {
-      chave: 'caju',
-      para: '/caju',
-      etiqueta: (
-        <>
-          <Logo aba="caju" tamanho={18} /> Caju · saldo do mês
-        </>
-      ),
-      numero: valor(caju.saldo),
-      negativo: caju.saldo < 0,
-      titulo:
-        caju.modo === 'atual' && caju.porDia !== null
-          ? `Dá para gastar ${formatarReais(caju.porDia)} por dia`
-          : 'Saldo do Caju esgotado neste mês',
-      detalhe: caju.modo === 'atual' ? `Até o fim do mês (${caju.diasRestantes} ${caju.diasRestantes === 1 ? 'dia' : 'dias'})` : undefined,
-    },
-    ...(aulas.length
-      ? [
-          {
-            chave: 'aulas',
-            para: '/faculdade/faltas',
-            etiqueta: 'Aulas de hoje',
-            numero: aulas[0].inicio ?? `${aulas.length}`,
-            titulo: aulas
-              .map((a) => faculdade.dados.disciplinas.find((x) => x.id === a.disciplina_id)?.nome)
-              .filter(Boolean)
-              .join(' e '),
-            detalhe: aulas.map((a) => `${a.inicio ?? ''} ${a.quantidade} ${a.quantidade === 1 ? 'aula' : 'aulas'}`.trim()).join(' · '),
-          },
-        ]
-      : []),
+  // Avisos de dinheiro e da faculdade numa lista só, os graves primeiro.
+  const avisos: { chave: string; titulo: string; texto: string; rota: string; grave: boolean }[] = [
+    ...avisosDinheiro(dados, hoje),
+    ...alertasFaculdade(faculdade.dados)
+      .filter((a) => !(a.tipo === 'nota' && comProva.has(a.disciplina.id)))
+      .map((a) => ({
+        chave: `${a.tipo}-${a.disciplina.id}`,
+        titulo: a.disciplina.nome,
+        texto: a.texto,
+        rota: a.tipo === 'faltas' ? '/faculdade/faltas' : '/faculdade/notas',
+        grave: a.grave,
+      })),
   ]
-  const semFaculdade = !faculdade.carregando && !faculdade.erro && !faculdade.dados.disciplinas.length && !faculdade.dados.atividades.length
+  if (!modoDemonstracao && precisaBackup(lerUltimoBackup(), hoje)) {
+    avisos.push({ chave: 'backup', titulo: 'Backup', texto: 'Baixe a cópia de segurança do mês', rota: '/ajustes', grave: false })
+  }
+  avisos.sort((a, b) => Number(b.grave) - Number(a.grave))
+  const avisosMostrados = todosAvisos ? avisos : avisos.slice(0, AVISOS_VISIVEIS)
+
+  // Próximos dias: provas e entregas numa lista só, em ordem de data (até 4).
+  const proximos = [
+    ...provas.map((p) => ({
+      chave: `prova-${p.nota.id}`,
+      dias: p.dias,
+      titulo: `${p.nota.descricao}${p.disciplina ? ` · ${p.disciplina.nome}` : ''}`,
+      detalhe: p.precisa !== null ? `Prova · precisa de ${formatarNota(p.precisa)}` : 'Prova',
+      prazo: p.dias === 0 ? 'Hoje' : p.dias === 1 ? 'Amanhã' : dataCurta(p.nota.data!),
+      nivel: p.dias <= 3 ? 'hoje' : 'perto',
+      atividade: null as string | null,
+    })),
+    ...atividades.map((a) => {
+      const disc = faculdade.dados.disciplinas.find((d) => d.id === a.disciplina_id)
+      const prazo = prazoAtividade(a, hoje)
+      return {
+        chave: `ativ-${a.id}`,
+        dias: Math.round((new Date(a.entrega).getTime() - new Date(hoje).getTime()) / 86400000),
+        titulo: a.titulo,
+        detalhe: disc ? `Entrega · ${disc.nome}` : 'Entrega',
+        prazo: prazo.texto,
+        nivel: prazo.nivel,
+        atividade: a.id,
+      }
+    }),
+  ]
+    .sort((a, b) => a.dias - b.dias)
+    .slice(0, 4)
+  const semFaculdade = !faculdade.carregando && !faculdade.erro && !faculdade.dados.disciplinas.length
+
+  const linhaDinheiro = (para: string, icone: React.ReactNode, rotulo: string, valor: number) => (
+    <Link to={para} className="hoje-linha">
+      <span className="hoje-linha-icone">{icone}</span>
+      <span className="hoje-linha-rotulo">{rotulo}</span>
+      <strong className={valor < 0 ? 'negativo-texto' : undefined}>{formatarReais(valor)}</strong>
+      <IconeProximo tamanho={16} />
+    </Link>
+  )
 
   return (
-    <div className="pagina pagina-hoje">
+    <div className="pagina pagina-hoje hoje-simples">
       <header className="topo">
         <div className="topo-com-menu">
           <BotaoMenu />
-          <h1>{saudacao()}, Lucas!</h1>
+          <h1>{saudacao()}, Lucas</h1>
         </div>
         <p className="data-hoje">{dataPorExtenso(hoje)}</p>
       </header>
 
-      <Carrossel slides={slides} />
+      <section className="hoje-bloco">
+        <h2>Dinheiro</h2>
+        <div className="hoje-cartao">
+          {linhaDinheiro('/nubank', <Logo aba="nubank" tamanho={22} />, 'Livre no Nubank', nubank.livre)}
+          {linhaDinheiro('/caju', <Logo aba="caju" tamanho={22} />, 'Saldo no Caju', caju.saldo)}
+          {linhaDinheiro('/caixinha', <IconeCaixinha tamanho={18} />, 'Na caixinha', caixinha)}
+        </div>
+      </section>
 
-      {avisos.length > 0 && (
-        <section className="secao">
-          <h2>Avisos</h2>
-          <ul className="lista lista-alertas">
-            {avisos.map((a) => (
-              <li key={a.chave}>
-                <Link to={a.rota} className={`alerta-linha${a.grave ? ' grave' : ''}`}>
-                  <i className={`ponto ponto-grande ${a.grave ? 'ponto-grave' : 'ponto-atencao'}`} />
-                  <span>
-                    <strong>{a.titulo}</strong>
-                    <small>{a.texto}</small>
-                  </span>
-                  <IconeProximo tamanho={16} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="secao">
+      <section className="hoje-bloco">
         <h2>
-          Faculdade
+          Próximos dias
           <Link to="/faculdade/calendario" className="link-secao">
-            Abrir <IconeProximo tamanho={14} />
+            Calendário
           </Link>
         </h2>
-
         {faculdade.erro ? (
-          <p className="vazio">A Faculdade ainda não está configurada no banco.</p>
+          <p className="vazio">A Faculdade ainda não está configurada.</p>
         ) : semFaculdade ? (
-          <Link to="/faculdade" className="card vazio-link">
-            Cadastre suas disciplinas e atividades para ver aqui o que vence e os avisos de notas e faltas.
+          <Link to="/faculdade" className="hoje-cartao hoje-vazio">
+            Cadastre suas matérias para ver aqui as provas e entregas.
           </Link>
+        ) : proximos.length === 0 ? (
+          <p className="vazio">Nada de prova ou entrega nos próximos 7 dias.</p>
         ) : (
-          <>
-            {provas.length > 0 && (
-              <ul className="lista">
-                {provas.map((p) => (
-                  <li key={p.nota.id}>
-                    <Link to="/faculdade/calendario" className="linha-atividade">
-                      <span className="etiqueta-prova">Prova</span>
-                      <span className="linha-texto">
-                        <strong>
-                          {p.nota.descricao}
-                          {p.disciplina && ` · ${p.disciplina.nome}`}
-                        </strong>
-                        <small>{p.precisa !== null ? `Precisa de ${formatarNota(p.precisa)} para passar` : 'Bons estudos!'}</small>
-                      </span>
-                      <span className={`prazo prazo-${p.dias <= 3 ? 'hoje' : 'perto'}`}>
-                        {p.dias === 0 ? 'Hoje' : p.dias === 1 ? 'Amanhã' : `Em ${p.dias} dias`}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {atividades.length > 0 ? (
-              <ul className="lista">
-                {atividades.map((a) => {
-                  const disc = faculdade.dados.disciplinas.find((d) => d.id === a.disciplina_id)
-                  const prazo = prazoAtividade(a, hoje)
-                  return (
-                    <li key={a.id}>
-                      <div className="linha-atividade">
-                        <button
-                          type="button"
-                          className="marcar"
-                          aria-label="Marcar como entregue"
-                          onClick={() => faculdade.executar(() => repoFaculdade.atualizar('atividades', a.id, { feita: true }))}
-                        />
-                        <Link to="/faculdade/calendario" className="linha-texto">
-                          <strong>{a.titulo}</strong>
-                          <small>
-                            {disc && (
-                              <>
-                                <i className="ponto" style={{ background: disc.cor }} /> {disc.nome}
-                              </>
-                            )}
-                          </small>
-                        </Link>
-                        <span className={`prazo prazo-${prazo.nivel}`}>{prazo.texto}</span>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : (
-              <p className="vazio">Nenhuma atividade para os próximos 7 dias.</p>
-            )}
-
-            {alertas.length > 0 && (
-              <ul className="lista lista-alertas">
-                {alertas.map((al) => (
-                  <li key={`${al.tipo}-${al.disciplina.id}`}>
-                    <Link
-                      to={al.tipo === 'faltas' ? '/faculdade/faltas' : '/faculdade/notas'}
-                      className={`alerta-linha${al.grave ? ' grave' : ''}`}
-                    >
-                      <i className="ponto ponto-grande" style={{ background: al.disciplina.cor }} />
-                      <span>
-                        <strong>{al.disciplina.nome}</strong>
-                        <small>{al.texto}</small>
-                      </span>
-                      <IconeProximo tamanho={16} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
+          <div className="hoje-cartao">
+            {proximos.map((p) => (
+              <div key={p.chave} className="hoje-linha">
+                {p.atividade ? (
+                  <button
+                    type="button"
+                    className="marcar"
+                    aria-label="Marcar como entregue"
+                    onClick={() => faculdade.executar(() => repoFaculdade.atualizar('atividades', p.atividade!, { feita: true }))}
+                  />
+                ) : (
+                  <span className="hoje-etiqueta">P</span>
+                )}
+                <Link to="/faculdade/calendario" className="hoje-linha-texto">
+                  <strong>{p.titulo}</strong>
+                  <small>{p.detalhe}</small>
+                </Link>
+                <span className={`prazo prazo-${p.nivel}`}>{p.prazo}</span>
+              </div>
+            ))}
+          </div>
         )}
       </section>
+
+      {avisos.length > 0 && (
+        <section className="hoje-bloco">
+          <h2>Avisos</h2>
+          <div className="hoje-cartao">
+            {avisosMostrados.map((a) => (
+              <Link key={a.chave} to={a.rota} className="hoje-linha">
+                <i className={`ponto ${a.grave ? 'ponto-grave' : 'ponto-atencao'}`} />
+                <span className="hoje-linha-texto">
+                  <strong>{a.titulo}</strong>
+                  <small>{a.texto}</small>
+                </span>
+                <IconeProximo tamanho={16} />
+              </Link>
+            ))}
+          </div>
+          {avisos.length > AVISOS_VISIVEIS && (
+            <button type="button" className="botao-texto hoje-ver-todos" onClick={() => setTodosAvisos(!todosAvisos)}>
+              {todosAvisos ? 'Mostrar menos' : `Ver todos os avisos (${avisos.length})`}
+            </button>
+          )}
+        </section>
+      )}
     </div>
   )
 }

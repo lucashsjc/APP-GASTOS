@@ -7057,3 +7057,209 @@ body {
 .tela-roxa .carteira-acao.principal > span {
   box-shadow: none;
 }
+
+/* ---------- Telas mais leves: Hoje simples, ícones menores e mais espaço entre as partes ---------- */
+
+.hoje-simples .topo h1 {
+  font-size: 24px;
+}
+
+.hoje-bloco {
+  margin-top: 28px;
+}
+
+.hoje-bloco h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+
+.hoje-bloco .link-secao {
+  font-size: 14px;
+  color: var(--vermelho);
+}
+
+.hoje-cartao {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.hoje-linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.hoje-linha + .hoje-linha {
+  border-top: 1px solid var(--borda);
+}
+
+.hoje-linha > svg {
+  flex: none;
+  color: var(--texto-2);
+}
+
+.hoje-linha-icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--card-2);
+  color: var(--texto);
+  overflow: hidden;
+}
+
+.hoje-linha-icone img {
+  width: 30px;
+  height: 30px;
+}
+
+.hoje-linha-rotulo {
+  flex: 1;
+  font-size: 15px;
+}
+
+.hoje-linha > strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hoje-linha-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.hoje-linha-texto strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hoje-linha-texto small {
+  font-size: 13px;
+  color: var(--texto-2);
+}
+
+.hoje-etiqueta {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: rgba(148, 64, 230, 0.2);
+  color: #c9a6f7;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.hoje-vazio {
+  padding: 16px;
+  font-size: 14px;
+  color: var(--texto-2);
+  text-decoration: none;
+}
+
+.hoje-ver-todos {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+/* Ícones e botões menores no Nubank e no Caju. */
+.tela-roxa .carteira-acao > span {
+  width: 50px;
+  height: 50px;
+}
+
+.tela-roxa .carteira-acao > span svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tela-roxa .carteira-acao {
+  font-size: 12px;
+}
+
+.atalho-topo {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+
+.atalho-topo svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.tela-roxa .carteira-saldo .valor-grande,
+.tela-roxa .carteira-saldo .valor-grande sup {
+  font-size: 30px;
+}
+
+.saldo-titulo {
+  font-size: 16px;
+}
+
+.tela-roxa .card-fatura-topo > span:first-child,
+.tela-roxa .carteira-gastos-topo h2 {
+  font-size: 16px;
+}
+
+.tela-roxa .card-fatura-valor {
+  font-size: 24px;
+}
+
+/* Ícones das listas de gastos menores. */
+.linha-icone,
+.carteira-gasto .linha-icone {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.linha-icone svg {
+  width: 18px;
+  height: 18px;
+}
+
+.icone-lugar.com-imagem img {
+  width: 22px;
+  height: 22px;
+}
+
+/* Barra de baixo um pouco menor. */
+.barra-principal a {
+  width: 48px;
+  height: 48px;
+}
+
+.barra-principal-icone svg,
+.barra-principal-icone img {
+  width: 20px;
+  height: 20px;
+}

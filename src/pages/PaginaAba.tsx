@@ -589,13 +589,13 @@ function AtalhosTopo({ aba, aoDepositar }: { aba: Aba; aoDepositar: () => void }
       <div className="atalhos-topo">
         <Link to="/assinaturas" className="atalho-topo claro">
           <IconeAssinatura tamanho={22} />
-          <span>Confira as assinaturas no cartão</span>
+          <span>Assinaturas do cartão</span>
         </Link>
         <Link to="/caixinha" className="atalho-topo">
           <IconeCaixinha tamanho={22} />
           <span>
-            {formatarReais(cofre.total)} na caixinha
-            {meta && p && <small>{p.atingida ? 'Meta alcançada' : `Meta: ${Math.round(p.fracao * 100)}%`}</small>}
+            {formatarReais(cofre.total)}
+            <small>Na caixinha{meta && p ? (p.atingida ? ' · meta alcançada' : ` · meta ${Math.round(p.fracao * 100)}%`) : ''}</small>
           </span>
         </Link>
       </div>
@@ -605,7 +605,7 @@ function AtalhosTopo({ aba, aoDepositar }: { aba: Aba; aoDepositar: () => void }
     <div className="atalhos-topo">
       <button type="button" className="atalho-topo claro" onClick={aoDepositar}>
         <IconeCarteiraAcao />
-        <span>Registrar o depósito do Caju</span>
+        <span>Registrar depósito</span>
       </button>
       <Link to="/caju/resumo" className="atalho-topo">
         <IconeResumo tamanho={22} />
