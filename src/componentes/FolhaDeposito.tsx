@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { cajuAtivo } from '../lib/caju'
 import type { Carteira } from '../data/types'
 import { CARTEIRAS } from '../lib/calculos'
 import { diaDe, mesDe, nomeDoMes, somarMeses, tituloDoMes } from '../lib/datas'
@@ -38,6 +39,7 @@ export function FolhaDeposito({
     if (valores.some((v) => v.valor === null || v.valor < 0)) return setErro('Algum valor está inválido (ex.: 450,00).')
     if (total <= 0) return setErro('Coloque quanto caiu em pelo menos uma carteira.')
     if (!dataValida) return setErro('Escolha a data.')
+    if (!cajuAtivo(somarMeses(mesDe(data), proximoMes ? 1 : 0))) return setErro('O Caju acabou em janeiro de 2027: não tem mais depósito.')
     setSalvando(true)
     const ok = await aoSalvar(
       valores.filter((v): v is { carteira: Carteira; valor: number } => (v.valor ?? 0) > 0),

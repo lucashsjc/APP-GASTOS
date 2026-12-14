@@ -114,6 +114,12 @@ function normalizarDescricao(texto2) {
   return texto2.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+// src/lib/caju.ts
+var CAJU_ULTIMO_MES = "2027-01";
+function cajuAtivo(mes) {
+  return mes <= CAJU_ULTIMO_MES;
+}
+
 // src/lib/frase.ts
 var EXEMPLO = 'Exemplos: "uber 17", "mercado 85,90 caju", "ifood 42 d\xE9bito", "t\xEAnis 300 em 3x", "lanche 20 \xE0s 14h30".';
 var VAZIAS = /* @__PURE__ */ new Set(["reais", "real", "r$", "rs", "de", "do", "da", "no", "na", "em", "com", "gastei", "paguei", "comprei", "um", "uma", "e", "as", "\xE0s", "a"]);
@@ -278,6 +284,9 @@ Deno.serve(async (req) => {
     const lido = lerFrase(entrada);
     if (!lido.ok) return texto(`\u274C ${lido.erro}`);
     const f = lido.frase;
+    if (f.aba === "caju" && !cajuAtivo(mesDe(hojeSP()))) {
+      return texto('\u274C O Caju acabou em janeiro de 2027. Mande sem "caju" para registrar no Nubank.');
+    }
     const historico = await banco(
       `gastos?select=descricao,categoria,forma&user_id=eq.${USUARIO}&aba=eq.${f.aba}&order=data.desc,criado_em.desc&limit=1000`
     );

@@ -15,6 +15,7 @@ import {
   lembrarPorDescricao,
   planejarEdicaoRecorrencia,
 } from '../lib/calculos'
+import { cajuAtivo } from '../lib/caju'
 import { CATEGORIAS, sugerirCategoria } from '../lib/categorias'
 import { dataCurta, dataNoMes, diaDe, horaSP, mesDe, nomeDoMes, somarMeses, tituloDoMes } from '../lib/datas'
 import { formatarReais, lerReais } from '../lib/dinheiro'
@@ -202,6 +203,9 @@ export function FolhaGasto({ modo, aoFechar, aoSalvar }: { modo: ModoGasto; aoFe
     if (tipo === 'parcelado' && (parcelas < 2 || parcelas > 48)) return setErro('Parcelas: de 2 a 48.')
     if (tipo === 'parcelado' && valor < parcelas) return setErro('O total é menor que um centavo por parcela.')
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return setErro('Escolha a data.')
+    if (aba === 'caju' && !recEditada && !cajuAtivo(mesFinal ?? mesDe(data))) {
+      return setErro('O Caju acabou em janeiro de 2027. Registre este gasto no Nubank.')
+    }
     setErro(null)
 
     const comum = {

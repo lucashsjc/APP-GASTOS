@@ -4,6 +4,7 @@ import { Valor } from '../componentes/Valor'
 import { useEstado } from '../estado'
 import { mesDe, nomeDoMes, somarMeses, tituloDoMes } from '../lib/datas'
 import { formatarReais } from '../lib/dinheiro'
+import { cajuAtivo } from '../lib/caju'
 import { fechamentoDoMes } from '../lib/fechamento'
 
 /** Fechamento do mês: quanto entrou, quanto saiu e o que sobrou. */
@@ -80,6 +81,7 @@ export default function Fechamento() {
         )}
       </section>
 
+      {cajuAtivo(mes) && (
       <section className="card fechamento-bloco">
         <h2>Caju</h2>
         {linha('Depositado', formatarReais(f.caju.depositado))}
@@ -91,6 +93,7 @@ export default function Fechamento() {
           </p>
         )}
       </section>
+      )}
 
 
     </div>

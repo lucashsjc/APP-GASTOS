@@ -11,7 +11,8 @@
 
 import { sugerirCategoria } from '../../../src/lib/categorias'
 import { normalizarDescricao } from '../../../src/lib/calculos'
-import { horaSP, hojeSP } from '../../../src/lib/datas'
+import { horaSP, hojeSP, mesDe } from '../../../src/lib/datas'
+import { cajuAtivo } from '../../../src/lib/caju'
 import { formatarReais } from '../../../src/lib/dinheiro'
 import { confirmacao, ehDesfazer, gastosDaFrase, lerFrase } from '../../../src/lib/frase'
 
@@ -93,6 +94,9 @@ Deno.serve(async (req) => {
     const lido = lerFrase(entrada)
     if (!lido.ok) return texto(`❌ ${lido.erro}`)
     const f = lido.frase
+    if (f.aba === 'caju' && !cajuAtivo(mesDe(hojeSP()))) {
+      return texto('❌ O Caju acabou em janeiro de 2027. Mande sem "caju" para registrar no Nubank.')
+    }
 
     // Categoria e forma: as da última vez que a mesma descrição foi usada naquele cartão.
     const historico = (await banco(

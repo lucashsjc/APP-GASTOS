@@ -32,6 +32,7 @@ import {
 } from '../lib/calculos'
 import { dataCurta, dataNoMes, diaDe, mesDe, nomeDoMes, somarMeses } from '../lib/datas'
 import { progressoMeta, resumoCaixinha } from '../lib/caixinha'
+import { cajuAtivo } from '../lib/caju'
 import { faturaDoMes, itensDaFatura } from '../lib/fatura'
 import { formatarReais } from '../lib/dinheiro'
 
@@ -335,6 +336,28 @@ export default function PaginaAba({ aba, detalhado = false, extrato = false }: {
         </header>
         {listas}
         {folhas}
+      </div>
+    )
+  }
+
+  // Depois de janeiro de 2027 não tem mais Caju: a tela só avisa e deixa ver os meses anteriores.
+  if (aba === 'caju' && !cajuAtivo(mes)) {
+    return (
+      <div className="pagina pagina-caju tela-carteira tela-roxa">
+        <header className="roxo-topo">
+          <div className="carteira-linha">
+            <h1>Caju</h1>
+            <SeletorMes />
+          </div>
+        </header>
+        <section className="caju-encerrado">
+          <Logo aba="caju" tamanho={40} />
+          <h2>O Caju acabou em janeiro de 2027</h2>
+          <p>Com o emprego novo, todos os gastos ficam no Nubank. Volte o mês nas setas para ver o histórico do Caju.</p>
+          <Link to="/nubank" className="botao-principal">
+            Ir para o Nubank
+          </Link>
+        </section>
       </div>
     )
   }

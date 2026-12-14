@@ -5,6 +5,7 @@ import type { Aba, Dados } from '../data/types'
 import { depositosDoMes, recebidoDoMes } from './calculos'
 import { dataCurta, diaDe, diasNoMes, mesDe, somarMeses } from './datas'
 import { progressoMeta } from './caixinha'
+import { cajuAtivo } from './caju'
 import { faturaDoMes } from './fatura'
 import { formatarReais } from './dinheiro'
 import { usoDosLimites } from './extras'
@@ -28,11 +29,11 @@ export function avisosDinheiro(dados: Dados, hoje: string): AvisoDinheiro[] {
   if (recebidoDoMes(dados, mes) <= 0) {
     avisos.push({ chave: 'recebido', titulo: 'Nubank', texto: 'Coloque o recebido do mês para ver o livre para gastar', rota: '/nubank/detalhes', grave: false })
   }
-  if (depositosDoMes(dados, mes).length === 0) {
+  if (cajuAtivo(mes) && depositosDoMes(dados, mes).length === 0) {
     avisos.push({ chave: 'deposito', titulo: 'Caju', texto: 'Registre o depósito do Caju deste mês', rota: '/caju/detalhes', grave: false })
   }
 
-  for (const aba of ['nubank', 'caju'] as Aba[]) {
+  for (const aba of (cajuAtivo(mes) ? ['nubank', 'caju'] : ['nubank']) as Aba[]) {
     for (const u of usoDosLimites(dados, aba, mes, hoje)) {
       if (u.situacao === 'ok') continue
       avisos.push({

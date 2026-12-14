@@ -6,6 +6,7 @@ import { resumoNubank, saldoCajuDoMes } from '../lib/calculos'
 import { mesDe } from '../lib/datas'
 import { formatarReais } from '../lib/dinheiro'
 import { escolherTela, useTela } from '../lib/tela'
+import { cajuAtivo } from '../lib/caju'
 import {
   Logo,
   IconeAjustes,
@@ -101,7 +102,7 @@ export function PainelMenu({ aoFechar }: { aoFechar: () => void }) {
 
       <h2>Áreas</h2>
       <ul>
-        {(tela === 'pc' ? AREAS_PC : AREAS).map(({ rota, nome, Icone }) => (
+        {(tela === 'pc' ? AREAS_PC.filter((a) => a.rota !== '/caju' || cajuAtivo(mesDe(hoje))) : AREAS).map(({ rota, nome, Icone }) => (
           <li key={rota}>
             <NavLink to={rota} className={() => (ativa(rota) ? 'ativo' : '')} onClick={aoFechar}>
               <span className="menu-icone">
@@ -145,10 +146,12 @@ export function PainelMenu({ aoFechar }: { aoFechar: () => void }) {
           <span>Livre no Nubank</span>
           <strong className={livre < 0 ? 'negativo' : undefined}>{formatarReais(livre)}</strong>
         </div>
-        <div>
-          <span>Saldo no Caju</span>
-          <strong className={saldoCaju < 0 ? 'negativo' : undefined}>{formatarReais(saldoCaju)}</strong>
-        </div>
+        {cajuAtivo(mesDe(hoje)) && (
+          <div>
+            <span>Saldo no Caju</span>
+            <strong className={saldoCaju < 0 ? 'negativo' : undefined}>{formatarReais(saldoCaju)}</strong>
+          </div>
+        )}
         <span className="menu-resumo-link">
           Abrir Banco <IconeSeta tamanho={14} />
         </span>

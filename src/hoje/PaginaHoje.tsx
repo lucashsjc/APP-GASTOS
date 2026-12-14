@@ -10,6 +10,7 @@ import { modoDemonstracao } from '../data/repo'
 import { avisosDinheiro } from '../lib/avisos'
 import { lerUltimoBackup, precisaBackup } from '../lib/backup'
 import { resumoCaixinha } from '../lib/caixinha'
+import { cajuAtivo } from '../lib/caju'
 import { cardCaju, resumoNubank } from '../lib/calculos'
 import { dataCurta, mesDe } from '../lib/datas'
 import { formatarReais } from '../lib/dinheiro'
@@ -104,7 +105,7 @@ export default function PaginaHoje() {
         <h2>Dinheiro</h2>
         <div className="hoje-cartao">
           {linhaDinheiro('/nubank', <Logo aba="nubank" tamanho={22} />, 'Livre no Nubank', nubank.livre)}
-          {linhaDinheiro('/caju', <Logo aba="caju" tamanho={22} />, 'Saldo no Caju', caju.saldo)}
+          {cajuAtivo(mesDe(hoje)) && linhaDinheiro('/caju', <Logo aba="caju" tamanho={22} />, 'Saldo no Caju', caju.saldo)}
           {linhaDinheiro('/caixinha', <IconeCaixinha tamanho={18} />, 'Na caixinha', caixinha)}
         </div>
       </section>

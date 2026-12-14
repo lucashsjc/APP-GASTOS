@@ -19,6 +19,8 @@ import ProjetosUnivap from './pages/ProjetosUnivap'
 import PaginaStockPy from './stockpy/PaginaStockPy'
 import { PainelMenu } from './componentes/MenuLateral'
 import { useTela } from './lib/tela'
+import { cajuAtivo } from './lib/caju'
+import { mesDe } from './lib/datas'
 import Desejos from './pages/Desejos'
 import ResumoMes from './pages/ResumoMes'
 import PaginaProjetos from './projetos/PaginaProjetos'
@@ -150,6 +152,7 @@ function Transicao({ children }: { children: React.ReactNode }) {
 /** Barra de baixo de todas as telas, como nos apps de banco: a área aberta fica numa pílula grafite. */
 function BarraPrincipal() {
   const { pathname } = useLocation()
+  const { hoje } = useEstado()
   // Telas do Nubank que ficam fora de /nubank (caixinha, compras futuras, busca, assinaturas).
   const doNubank = /^\/(nubank|caixinha|fechamento|compras-futuras|busca|assinaturas)(\/|$)/.test(pathname)
   const itens = [
@@ -158,10 +161,10 @@ function BarraPrincipal() {
     { rota: '/caju', nome: 'Caju', ativo: pathname.startsWith('/caju'), icone: <Logo aba="caju" tamanho={24} /> },
     { rota: '/faculdade', nome: 'Faculdade', ativo: pathname.startsWith('/faculdade'), icone: <IconeFaculdade tamanho={22} /> },
     { rota: '/univap', nome: 'UNIVAP', ativo: pathname.startsWith('/univap'), icone: <IconeProjetos tamanho={22} /> },
-  ]
+  ].filter((i) => i.rota !== '/caju' || cajuAtivo(mesDe(hoje)) || pathname.startsWith('/caju'))
   if (pathname.startsWith('/ajustes') || pathname.startsWith('/projetos') || pathname.startsWith('/trabalho')) return null
   return (
-    <nav className="barra-principal" aria-label="Áreas">
+    <nav className="barra-principal" aria-label="Áreas" style={{ gridTemplateColumns: `repeat(${itens.length}, 1fr)` }}>
       {itens.map((i) => (
         <Link key={i.rota} to={i.rota} className={i.ativo ? 'ativo' : undefined} aria-current={i.ativo ? 'page' : undefined}>
           <span className="barra-principal-icone">{i.icone}</span>
