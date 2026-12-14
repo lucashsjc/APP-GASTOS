@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { IconeProximo } from '../componentes/icones'
 import { modoDemonstracao, repo } from '../data/repo'
@@ -7,6 +7,7 @@ import { useEstado } from '../estado'
 import { exportacaoFaculdade } from '../faculdade/regras'
 import { repoFaculdade } from '../faculdade/repo'
 import { lerUltimoBackup, marcarBackup } from '../lib/backup'
+import { biometriaDisponivel, credencialSalva, desligarTrava, ligarTrava } from '../lib/trava'
 import { dataCurta } from '../lib/datas'
 import { montarExportacao } from '../lib/exportar'
 import { gerarXlsx } from '../lib/xlsx'
@@ -58,6 +59,8 @@ export default function Ajustes({ email }: { email: string | null }) {
           </p>
         </section>
       )}
+
+      <SecaoFaceId />
 
       <section className="secao">
         <h2>Dados</h2>
@@ -141,5 +144,57 @@ export default function Ajustes({ email }: { email: string | null }) {
         </a>
       </p>
     </div>
+  )
+}
+
+/** Ligar ou desligar a trava com Face ID (vale só para este aparelho). */
+function SecaoFaceId() {
+  const { avisar } = useEstado()
+  const [disponivel, setDisponivel] = useState<boolean | null>(null)
+  const [ligada, setLigada] = useState(() => credencialSalva() !== null)
+  const [ocupado, setOcupado] = useState(false)
+
+  useEffect(() => {
+    biometriaDisponivel().then(setDisponivel)
+  }, [])
+
+  const alternar = async () => {
+    if (ligada) {
+      desligarTrava()
+      setLigada(false)
+      avisar('Face ID desligado neste aparelho.')
+      return
+    }
+    setOcupado(true)
+    try {
+      await ligarTrava()
+      setLigada(true)
+      avisar('Pronto: o app vai pedir o Face ID ao abrir.')
+    } catch {
+      avisar('O Face ID não foi cadastrado. Tente de novo.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  return (
+    <section className="secao">
+      <h2>Segurança</h2>
+      <ul className="lista-menu">
+        <li>
+          <label className="alternar trava-alternar">
+            <span>
+              <strong>Pedir Face ID ao abrir</strong>
+              <small>
+                {disponivel === false
+                  ? 'Este aparelho ou navegador não tem Face ID, Touch ID nem desbloqueio parecido.'
+                  : 'Só neste aparelho. Também pede de novo depois de 5 minutos fora do app.'}
+              </small>
+            </span>
+            <input type="checkbox" checked={ligada} disabled={ocupado || (disponivel === false && !ligada)} onChange={alternar} />
+          </label>
+        </li>
+      </ul>
+    </section>
   )
 }

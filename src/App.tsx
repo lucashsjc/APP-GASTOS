@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Cabecalho } from './componentes/Cabecalho'
+import { Trava } from './componentes/Trava'
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { IconeFaculdade, IconeHoje, IconeProjetos, Logo } from './componentes/icones'
@@ -64,6 +65,7 @@ export default function App() {
   if (!modoDemonstracao && !sessao) return <Login />
 
   return (
+    <Trava>
     <ProvedorDeDados key={sessao?.user.id ?? 'demo'}>
       <ProvedorFaculdade>
       <BrowserRouter>
@@ -120,6 +122,7 @@ export default function App() {
       </BrowserRouter>
       </ProvedorFaculdade>
     </ProvedorDeDados>
+    </Trava>
   )
 }
 

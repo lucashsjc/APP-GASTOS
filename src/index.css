@@ -7263,3 +7263,85 @@ body {
   width: 20px;
   height: 20px;
 }
+
+/* ---------- Trava com Face ID ---------- */
+
+.trava {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px 24px calc(var(--seguro-baixo) + 32px);
+  background: var(--roxo-topo, #53208a);
+  color: #fff;
+  text-align: center;
+}
+
+.trava h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.trava p {
+  margin: 0 0 18px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.trava .botao-principal {
+  width: min(320px, 100%);
+  background: #fff;
+  color: #53208a;
+}
+
+.trava-login {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.trava-marca {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+}
+
+.trava-marca span {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.trava-marca span:first-child {
+  top: 0;
+  left: 0;
+  background: #b98cf5;
+}
+
+.trava-marca span:last-child {
+  right: 0;
+  bottom: 0;
+  background: #fff;
+}
+
+.trava-alternar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.trava-alternar > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.trava-alternar small {
+  color: var(--texto-2);
+  font-size: 13px;
+}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { credencialSalva } from '../lib/trava'
 
 /** O logo LK: letras prateadas e inclinadas, com a linha de velocidade verde-água por dentro do L. */
 export function LogoLK({ largura = 220 }: { largura?: number }) {
@@ -26,7 +27,8 @@ export function LogoLK({ largura = 220 }: { largura?: number }) {
  * carregando por trás). Aparece uma vez a cada vez que o app é aberto.
  */
 export function Abertura() {
-  const [fase, setFase] = useState<'esperando' | 'saindo' | 'fim'>('esperando')
+  // Com a trava do Face ID ligada, a tela da trava já faz o papel da abertura.
+  const [fase, setFase] = useState<'esperando' | 'saindo' | 'fim'>(() => (credencialSalva() ? 'fim' : 'esperando'))
 
   useEffect(() => {
     if (fase !== 'saindo') return
