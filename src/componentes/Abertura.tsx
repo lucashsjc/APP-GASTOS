@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { credencialSalva } from '../lib/trava'
+import { supabase } from '../data/supabaseRepo'
+import { credencialSalva, desligarTrava, pedirBiometria } from '../lib/trava'
 
 /** O logo LK: letras prateadas e inclinadas, com a linha de velocidade verde-água por dentro do L. */
 export function LogoLK({ largura = 220 }: { largura?: number }) {
@@ -22,13 +23,18 @@ export function LogoLK({ largura = 220 }: { largura?: number }) {
   )
 }
 
+/** Avisa a trava (componente Trava) que o Face ID foi confirmado. */
+export const EVENTO_DESBLOQUEIO = 'app-desbloqueado'
+
 /**
  * Tela de abertura: o logo entra como numa largada e fica esperando um toque para abrir o app (que já vai
- * carregando por trás). Aparece uma vez a cada vez que o app é aberto.
+ * carregando por trás). Aparece uma vez a cada vez que o app é aberto. Com a trava do Face ID ligada, o
+ * toque já pede o Face ID e só abre o app se ele confirmar.
  */
 export function Abertura() {
-  // Com a trava do Face ID ligada, a tela da trava já faz o papel da abertura.
-  const [fase, setFase] = useState<'esperando' | 'saindo' | 'fim'>(() => (credencialSalva() ? 'fim' : 'esperando'))
+  const [fase, setFase] = useState<'esperando' | 'saindo' | 'fim'>('esperando')
+  const [pedindo, setPedindo] = useState(false)
+  const [falhou, setFalhou] = useState(false)
 
   useEffect(() => {
     if (fase !== 'saindo') return
@@ -36,27 +42,57 @@ export function Abertura() {
     return () => window.clearTimeout(fim)
   }, [fase])
 
+  const abrir = async () => {
+    if (pedindo || fase !== 'esperando') return
+    if (credencialSalva()) {
+      setPedindo(true)
+      setFalhou(false)
+      const ok = await pedirBiometria()
+      setPedindo(false)
+      if (!ok) return setFalhou(true)
+      window.dispatchEvent(new Event(EVENTO_DESBLOQUEIO))
+    }
+    setFase('saindo')
+  }
+
   useEffect(() => {
     if (fase !== 'esperando') return
-    const tecla = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && setFase('saindo')
+    const tecla = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && abrir()
     document.addEventListener('keydown', tecla)
     return () => document.removeEventListener('keydown', tecla)
-  }, [fase])
+  })
+
+  // Saída de emergência: sem o Face ID, sai da conta e desliga a trava (o login pede a senha).
+  const usarLogin = async () => {
+    desligarTrava()
+    if (supabase) await supabase.auth.signOut()
+    window.dispatchEvent(new Event(EVENTO_DESBLOQUEIO))
+    setFase('fim')
+  }
 
   if (fase === 'fim') return null
   return (
-    <button
-      type="button"
-      className={`abertura${fase === 'saindo' ? ' saindo' : ''}`}
-      onClick={() => setFase('saindo')}
-      aria-label="Toque para começar"
-      autoFocus
-    >
-      <span className="abertura-logo">
-        <LogoLK largura={240} />
-        <span className="abertura-rastro" />
-      </span>
-      <span className="abertura-toque">Toque para começar</span>
-    </button>
+    <>
+      <button
+        type="button"
+        className={`abertura${fase === 'saindo' ? ' saindo' : ''}`}
+        onClick={abrir}
+        aria-label="Toque para começar"
+        autoFocus
+      >
+        <span className="abertura-logo">
+          <LogoLK largura={240} />
+          <span className="abertura-rastro" />
+        </span>
+        <span className="abertura-toque">
+          {pedindo ? 'Procurando seu rosto…' : falhou ? 'Toque para tentar de novo' : 'Toque para começar'}
+        </span>
+      </button>
+      {falhou && fase === 'esperando' && (
+        <button type="button" className="abertura-login" onClick={usarLogin}>
+          Entrar com e-mail e senha
+        </button>
+      )}
+    </>
   )
 }

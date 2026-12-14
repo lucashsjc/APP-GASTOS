@@ -7345,3 +7345,20 @@ body {
   color: var(--texto-2);
   font-size: 13px;
 }
+
+/* Saída de emergência quando o Face ID não reconhece, por cima da abertura. */
+.abertura-login {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--seguro-baixo) + 20px);
+  translate: -50% 0;
+  z-index: 1001;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--texto-2);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}

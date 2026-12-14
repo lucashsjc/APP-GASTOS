@@ -1,59 +1,36 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { supabase } from '../data/supabaseRepo'
-import { BLOQUEIA_DEPOIS_MS, credencialSalva, desligarTrava, pedirBiometria } from '../lib/trava'
+import { BLOQUEIA_DEPOIS_MS, credencialSalva } from '../lib/trava'
+import { Abertura, EVENTO_DESBLOQUEIO } from './Abertura'
 
 /**
- * Com a trava ligada, o app só aparece depois do Face ID: ao abrir e ao voltar depois de 5 minutos em
- * segundo plano. Sem conseguir, dá para sair e entrar de novo com o login (isso desliga a trava).
+ * Com a trava do Face ID ligada, nada do app aparece até a abertura confirmar o rosto. Depois de 5
+ * minutos em segundo plano, a abertura volta e pede o Face ID de novo.
  */
 export function Trava({ children }: { children: ReactNode }) {
   const [travado, setTravado] = useState(() => credencialSalva() !== null)
-  const [pedindo, setPedindo] = useState(false)
-  const [falhou, setFalhou] = useState(false)
+  // A primeira abertura vem do main.tsx; as seguintes (ao voltar depois de 5 minutos) vêm daqui.
+  const [reaberturas, setReaberturas] = useState(0)
   const saiuEm = useRef<number | null>(null)
 
-  const desbloquear = async () => {
-    setPedindo(true)
-    setFalhou(false)
-    const ok = await pedirBiometria()
-    setPedindo(false)
-    if (ok) setTravado(false)
-    else setFalhou(true)
-  }
+  useEffect(() => {
+    const liberar = () => setTravado(false)
+    window.addEventListener(EVENTO_DESBLOQUEIO, liberar)
+    return () => window.removeEventListener(EVENTO_DESBLOQUEIO, liberar)
+  }, [])
 
-  // Volta a travar quando o app fica mais de 5 minutos em segundo plano.
   useEffect(() => {
     const mudou = () => {
       if (!credencialSalva()) return
       if (document.visibilityState === 'hidden') saiuEm.current = Date.now()
-      else if (saiuEm.current && Date.now() - saiuEm.current > BLOQUEIA_DEPOIS_MS) setTravado(true)
+      else if (saiuEm.current && Date.now() - saiuEm.current > BLOQUEIA_DEPOIS_MS) {
+        setTravado(true)
+        setReaberturas((n) => n + 1)
+      }
     }
     document.addEventListener('visibilitychange', mudou)
     return () => document.removeEventListener('visibilitychange', mudou)
   }, [])
 
   if (!travado) return <>{children}</>
-
-  const usarLogin = async () => {
-    desligarTrava()
-    if (supabase) await supabase.auth.signOut()
-    setTravado(false)
-  }
-
-  return (
-    <div className="trava">
-      <div className="trava-marca" aria-hidden="true">
-        <span />
-        <span />
-      </div>
-      <h1>Minha rotina</h1>
-      <p>{falhou ? 'Não deu certo. Tente de novo.' : 'Use o Face ID para abrir o app.'}</p>
-      <button type="button" className="botao-principal" onClick={desbloquear} disabled={pedindo}>
-        {pedindo ? 'Esperando o Face ID…' : 'Desbloquear com Face ID'}
-      </button>
-      <button type="button" className="botao-texto trava-login" onClick={usarLogin}>
-        Entrar com e-mail e senha
-      </button>
-    </div>
-  )
+  return reaberturas > 0 ? <Abertura key={reaberturas} /> : null
 }
