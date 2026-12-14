@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-const CORES = ['#ec3a52', '#ff7a8a', '#ffffff', '#6a1828', '#8d8d95']
+const CORES = ['#9440e6', '#b98cf5', '#ffffff', '#53208a', '#8d8d95']
 
 /** Chuva de confete por cima da tela, uma vez (some sozinha). Respeita "reduzir movimento". */
 export function Confete({ aoTerminar }: { aoTerminar?: () => void }) {
